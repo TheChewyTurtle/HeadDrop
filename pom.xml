@@ -146,7 +146,8 @@
         <dependency>
             <groupId>com.sk89q.worldguard</groupId>
             <artifactId>worldguard-bukkit</artifactId>
-            <version>7.1.0-SNAPSHOT</version>
+            <!-- Pinned: 7.0.17+ and 7.1.0-SNAPSHOT are compiled for Java 25 (Minecraft 26.x) and break javac 21. -->
+            <version>7.0.16</version>
             <scope>provided</scope>
         </dependency>
         <dependency>
@@ -159,12 +160,6 @@
             <groupId>com.mojang</groupId>
             <artifactId>authlib</artifactId>
             <version>4.0.43</version>
-            <scope>provided</scope>
-        </dependency>
-        <dependency>
-            <groupId>net.kyori</groupId>
-            <artifactId>adventure-api</artifactId>
-            <version>4.19.0</version>
             <scope>provided</scope>
         </dependency>
         <dependency>

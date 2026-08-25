@@ -9,7 +9,8 @@ Config:
   Enable-Perm-Chance: false # headdrop.chance.{number} will add extra chance for a player. 1-100
   Nerf-Spawner: false # Stop mobs from dropping heads spawned from spawnner
   Bounties: false # Enable bounties feature (Premium version only)
-  Debug: false # Enable debug messages in console
+  Debug: false # Log the full head-drop pipeline (and why a drop was blocked) for EVERY mob
+  Debug-Player-Drops: true # Same diagnostics, but only for player deaths (helps diagnose permission/WorldGuard issues)
   Disable-Worlds: # Disable headdrop is certain worlds
     - demoWorld
     - demoWorld2
@@ -566,5 +567,32 @@ CREAKING:
 HAPPY_GHAST:
   Drop: true
   Chance: 6.25
+  Sound: "default"
+  Point: 1
+
+# --- Minecraft 1.21.9 "The Copper Age" / 1.21.11 "Mounts of Mayhem" mobs ---
+NAUTILUS:
+  Drop: true
+  Chance: 5.00
+  Sound: "default"
+  Point: 1
+ZOMBIE_NAUTILUS:
+  Drop: true
+  Chance: 5.00
+  Sound: "default"
+  Point: 1
+CAMEL_HUSK:
+  Drop: true
+  Chance: 6.00
+  Sound: "default"
+  Point: 1
+PARCHED:
+  Drop: true
+  Chance: 6.00
+  Sound: "default"
+  Point: 1
+COPPER_GOLEM:
+  Drop: true
+  Chance: 5.00
   Sound: "default"
   Point: 1

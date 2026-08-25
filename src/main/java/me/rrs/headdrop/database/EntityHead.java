@@ -11,6 +11,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 public enum EntityHead {
@@ -215,53 +217,71 @@ public enum EntityHead {
       CREAKING("CREAKING", "entity.creaking.activate", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMTJmZmNlNDU2MWYzYjA3NjkwZjU4Y2Q2MmM2ZjJiNWY4Y2NjMjc2ZjQ0M2MyZDFkN2NmZGU0ODcwYTJiYWYwMyJ9fX0="),
       HAPPY_GHAST("HAPPY_GHAST", "entity.creaking.activate", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvODI2OThhYTcyNzRlZTI0MWQzMTM2MmUyZmFhNDhjZmE3MzNkMjUwMTA1MTY1NjhkNDBmM2Y5NjcyNDdkYTExYiJ9fX0="),
 
+      // Minecraft 1.21.9 "The Copper Age" / 1.21.11 "Mounts of Mayhem" mobs
+      NAUTILUS("NAUTILUS", "entity.nautilus.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvM2JiMzQwZGQzMzAyNjE1MzQ4ZGU1MTYyZmUxNjcwYjljNWM5YzYxNmNkOTJkMmRlOWQ4Mzk4Y2IzM2U4NDJhZSJ9fX0="),
+      ZOMBIE_NAUTILUS("ZOMBIE_NAUTILUS", "entity.zombie_nautilus.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZmQ5YTkzMzM3NmRhNDRjMzM5MTMwN2NiOWY0Y2YwM2YxNmYzYTU0ZjQ5NWZkNWExMWJhZDhhMzczZjlkNTcyMCJ9fX0="),
+      ZOMBIE_NAUTILUS_WARM("ZOMBIE_NAUTILUS", "entity.zombie_nautilus.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZDUxNmUxOGY0MDBiOGM0ODE5MGIzNDM4YTc1ZmVlZmRhNDUzNjdmMGFlNWQ0ZTQ5NzMyYzQxNzI1MTY1MGVjZiJ9fX0="),
+      CAMEL_HUSK("CAMEL_HUSK", "entity.camel_husk.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNzUwYmZjOWIyY2M0MGY0ZDhkMDIyNGNjYmFiYWMyNmIzMzhhYTk0N2Q5OWRjZGU3NjlmODU5YjU5YjhkMGIwZSJ9fX0="),
+      PARCHED("PARCHED", "entity.parched.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMjRhZWNlZmY1ZjI2ZGQ4NDEzYzVjMDM1NDdjMjM0YWMwMzEwOGQxODdhZjBiOWNkODM0YThjZTEyNTk4NTkxYyJ9fX0="),
+      COPPER_GOLEM("COPPER_GOLEM", "entity.copper_golem.step", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMjQ4ZTBmOWViMjRhMTA2MDA3Mjk0MzhkZDk5OTk3ODM5ZTFhOTllMjc2ZDc2ZTMyZmQ0MzRiZGI1ZjU0Mjk2YyJ9fX0="),
+      COPPER_GOLEM_EXPOSED("COPPER_GOLEM", "entity.copper_golem.step", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMmRiMWM0NDViODBhYjliNGM5MWZjYTdjOGNhMzZkMDRiZTZiYWY1ZTI1MDdiYTFiNDE2MTYwYjg5MjVhODk1MyJ9fX0="),
+      COPPER_GOLEM_WEATHERED("COPPER_GOLEM", "entity.copper_golem.weathered_step", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMzRlODViNTJlMzc4ZDM5YzY2N2I4MDQ0OGU1M2ViZmY0ODhjNWYwNmNhZTNhZWEwMGQ5NTcwYmQ2Y2MzMmE5OSJ9fX0="),
+      COPPER_GOLEM_OXIDIZED("COPPER_GOLEM", "entity.copper_golem.oxidized_step", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZjFiZjI0YWU4ODk1YmZkYjlkMGU3NWZlNGQ0MTVkNzZmOTk0ZGM3YTVmZjM2OGQ5NDE0OWQ3NjU5YzM5NmExYiJ9fX0="),
+
       // Halloween Holiday Variants
-      WITCH_HALLOWEEN("WITCH", "entity.witch.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNWMxYjdlNzVkNzRiODQ2MjQyNTY1NjhiNzA5YWZkMGI5ODI4MzQzNjcxYWQ4MTcwYzFhNGNkZDkwNTgzN2Q4YyJ9fX0="),
-      GUARDIAN_HALLOWEEN("GUARDIAN", "entity.guardian.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMjQ0MjgyZTcxZGYxNjZlYzRhNWQzYmVhNGUxMzA5YzFiNDQ0Zjk1M2U5YjI4Yjk4ZWIxZjY4NWQ5ZDI0MmNkNiJ9fX0="),
-      CAT_HALLOWEEN("CAT", "entity.cat.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYWUyOTk5NWEwZGY3NTQ3NGNlMWI5MWY0YTQxZDhhZjllOTk2MTNjZWM0MTEyODYxNTg1YmI4YTFiMzc5ZWVlMiJ9fX0="),
-      FROG_HALLOWEEN("FROG", "entity.frog.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvODMxODE3ZGExZTE3MWEzN2E5MDc3ZDliZGExYTFiZmNhZjVmOWEzNWRjOTM5MTc1MWRiZGE0NDg1MTJlMzI4YSJ9fX0="),
-      GHAST_HALLOWEEN("HAPPY_GHAST", "entity.ghast.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNzNmYzA2ZTE3NWUwM2IzOTgzMTNmMTc3YTM2NDE3NTMzMjk0MjZlZmJlNjgwZjc5N2ZkMTdkMzMzMzM4NjZmOSJ9fX0="),
-      GHAST_SCREAMING_HALLOWEEN("GHAST", "entity.ghast.scream", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvM2UzNTVkMGIwYTg3ZTYyOTQwMmFkZmM5YTkwMmUxYzNkNjVkZjAxNDM3YjcxMDA4ZDFhNDExYjBkYTYzNGRkZCJ9fX0="),
-      SLIME_HALLOWEEN("SLIME", "entity.slime.squish", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOTUxMmJiNWM3ODEzNjA5ZmFiNmQ2ZTcxZDM2NWYyMGE5NjdkNzAwNmU5YzJmYjFiZmZiMjljYWJjOTBkYjQ1NiJ9fX0="),
-      POLAR_BEAR_HALLOWEEN("POLAR_BEAR", "entity.polar_bear.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYmMxZDczODBjYzc3ZjI5MTZhYmYwYTgyNWQxNDQyMTBiM2RmZDQyMTE1YWNmODU0NjUzMTgwMWFjZDkzNTRmMiJ9fX0="),
-      SPIDER_HALLOWEEN("SPIDER", "entity.spider.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvM2Q5NjZjMDY2ZTg3OTgyZGUxNjM2YWFlNzM0YmZkOWQ2MzZiYWY5NTdkZjg2OGZlMWE1OWYwZThjYjBkZDZhOSJ9fX0="),
-      AXOLOTL_HALLOWEEN("AXOLOTL", "entity.axolotl.idle_air", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZDJiOTRjMDY4YWRhMjNmYWZkMjY4NTVkZjZjYmJiODczODdiNDBmZjQxOTVmNzcxZTJhODI0M2ExNjEzOTc1In19fQ=="),
-      MAGMA_CUBE_HALLOWEEN("MAGMA_CUBE", "entity.magma_cube.squish", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYjRiMzViMGUwNjBkMDI0YmQ5MGEzYmI5NzU1NmE4ZWMxYTczMzlmMWEzZGQ4MTVlZTViMThlMWNjOWZhYjM3ZSJ9fX0="),
-      GLOW_SQUID_HALLOWEEN("GLOW_SQUID", "entity.glow_squid.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOTE1YmViZGZkYmI5NjJjMmRiNmZiYzUwYzk0MDZkNDI4NjYyMmJkMGI0OWFkNWIzNWIwYWRkOTE2NjNiNzRlMyJ9fX0="),
-      SHULKER_HALLOWEEN("SHULKER", "entity.shulker.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMjY2NjMyNzUwZDU5YWQ1MTJjMDFhNzJhZWNlOGRjYmI2ZjExOThmOTNhNTZiNWVhZjc2MDkwOTgyODQ5YWZiZiJ9fX0="),
-      PANDA_BLUE_HALLOWEEN("PANDA", "entity.panda.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYmNkMTE1NzY5MGViODJkMDEwZTNhMGE1MjYyNGRhNTY2Yzk1MDk4NjkyYWY4Yjk3MzUxMDA1YzE0M2Q3ODRlYiJ9fX0="),
-      PANDA_GREEN_HALLOWEEN("PANDA", "entity.panda.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZWEwMWU2ODhmMzYxNjMyODgzYjBlOTg2N2YwMmI4NmUyYjNlMTA1NjYyYTdkMDQyOWRjOTZiMzNiZWRhNDVjZiJ9fX0="),
-      PANDA_RED_HALLOWEEN("PANDA", "entity.panda.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOGQ4ZWQ5NTQzOTc0ZDkzMDdhMTcyZGExMTVjMGNkNTcxMjZiZGRiNWZkOTI3NjZjMDE0NTM1NWU4OTUwZjNkZSJ9fX0="),
-      PANDA_YELLOW_HALLOWEEN("PANDA", "entity.panda.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZjFjMmI0MmE1NTc2YTQwNWIzNDhiYmQyMmE2OWRiNGM1NDdlMGNhZjhkMzk0ZjBiNGViNjE4NzU0YTlhMjNkMSJ9fX0="),
-      BAT_HALLOWEEN("BAT", "entity.bat.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNGNkMGJhNjI1MDVlMGY3MzM2NTE0NzFjYjYxOGNjZDczMjZlYzYxMzhjYmMxMWJmNzNhNTcxN2ZhMTI5MWFiZiJ9fX0="),
-      ALLAY_HALLOWEEN("ALLAY", "entity.allay.ambient_without_item", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNzNjMGQ3ZTRhZjI0NmNiYjk4Y2Q0NGMzYjExZjY3YTgxNDMyNDI3YWQxNDI2NGZmNmI2YjA5YzFmZDA2OTRhYiJ9fX0="),
-      BEE_HALLOWEEN("BEE", "entity.bee.loop", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNzgxMzRmNmQ3OTdmNWY3Nzk1NmFiYWY5MmJjMzljYzgyMmUwNGQyMzE5M2MxMDFlNmViNjg5ZmRlZmM1ZTFjIn19fQ=="),
-      BLAZE_HALLOWEEN("BLAZE", "entity.blaze.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZjU4YTZkNzc4NTlhMzJlZDkzMjg4ZmY1YWUwOWE3MjJkYmZhZDQ2Yzg4NWQ2YWZlYzY4NjE3NDc4NzEwMDgxMCJ9fX0="),
-      CHICKEN_HALLOWEEN("CHICKEN", "entity.chicken.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNWQ2ZjY5Nzc2ODc1OTgwYzYxMjliNGRiZWRhMmFiMmJmMGE4ZDAwZGFmZDEyMjdmZjkxOGMzOTA2OGI1NzdlMyJ9fX0="),
-      COD_HALLOWEEN("COD", "entity.cod.flop", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNzIyZjk5YWFlNTk5YWQ5ODIzNTYyMzI2OWI4MDEzMGNhOGFmOTJkOTQyZTczMDY3YmIzNjAyMmIwM2FhYzI4NiJ9fX0="),
-      BOGGED_HALLOWEEN("BOGGED", "entity.bogged.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMThlM2U5Y2Y5MTc4MDcxOGY2MzVhZmQ5OGExZjMxYjQwZWZiYWE2MTViNDQwNWRmNWU1NGUzMWM4Nzk5N2JkZCJ9fX0="),
-      PUFFERFISH_HALLOWEEN("PUFFERFISH", "entity.puffer_fish.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOWJiMDU3MDQ4ZTYwMmIwNDc0ZjJhYzZiNjY4N2I0MDUwZDliMzI5NGY2MTkyM2JlNTAzMzIzYjQ4M2MxMTkzIn19fQ=="),
-      RABBIT_HALLOWEEN("RABBIT", "entity.rabbit.hurt", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMjE3NTVmYjA0NDk4YzYyOWE1MzRhMTg4MjkwNWMzYWQ5MTFiZTJmNTI3YjgxZmU4YmI4NjBkMGM4YTczM2QyZSJ9fX0="),
-      VEX_HALLOWEEN("VEX", "entity.vex.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNDViZWUzYmZlODFkMTY3YTNiNTVkY2Q3MGFiNDI3N2IzMDA5ODgyOWVlMmU4YzY0Yjk4MWYxZmMzNjUxYzk2MSJ9fX0="),
-      TURTLE_HALLOWEEN("TURTLE", "entity.turtle.ambient_land", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYjYzYmQ2MWYxNDhiZGQ3ZGMxNWVmM2Q3ZmRjZWNkMTcyZDIwYjVjZGQwYzlkMGY2MDVlNGE5ZGIzNzE0Y2ZjYiJ9fX0="),
-      KILLER_RABBIT_HALLOWEEN("KILLER_RABBIT", "entity.rabbit.hurt", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvODRlYjRhOWZjYzNmYjhiODQ2YWFjMjA1NzMyNDAwOWFjY2UwMWRlNzJhYmFmZDAyZmQwYzFhMTQ2MGE3Y2IxZiJ9fX0="),
-      PHANTOM_HALLOWEEN("PHANTOM", "entity.phantom.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYWU3N2U1MjAxYWU2ZjAyNTE3YzhhNWQwNjk3MmE4NTE4YmMxZWRjOTBlYjdmNjEyNTEyYThmYzkzMmI4Y2VmMiJ9fX0="),
-      MOOSHROOM_BROWN_HALLOWEEN("MOOSHROOM", "entity.cow.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvODI1YzI0ZGU3NDk1NTAzNTVmMjY2NWNiMDE3YWRjY2ZlOGFlZDljNmM1MzUwNjA1ODE1NmI0YzRmZTYyMWI1ZiJ9fX0="),
-      MOOSHROOM_RED_HALLOWEEN("MOOSHROOM", "entity.cow.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvM2Y1Yzk0MWIwODI4N2IzZmVhNGUwNTc0ZmM5YjZiOGU1ZDVjMzAwYmI1MTQyN2I0NWNjM2ZlZWQ0MWQ3MmM2NCJ9fX0="),
-      ENDERMITE_HALLOWEEN("ENDERMITE", "entity.endermite.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOGM4NmZiNDAxY2Y2MzhhNzc0NjZlMWE3Zjc4NDRkZDhkNjBlNzFlODExMDE2YjVjNDM1YjgxNDcxNGE4MjUyOCJ9fX0=");
+      WITCH_HALLOWEEN("WITCH", "entity.witch.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNWMxYjdlNzVkNzRiODQ2MjQyNTY1NjhiNzA5YWZkMGI5ODI4MzQzNjcxYWQ4MTcwYzFhNGNkZDkwNTgzN2Q4YyJ9fX0=", "Halloween"),
+      GUARDIAN_HALLOWEEN("GUARDIAN", "entity.guardian.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMjQ0MjgyZTcxZGYxNjZlYzRhNWQzYmVhNGUxMzA5YzFiNDQ0Zjk1M2U5YjI4Yjk4ZWIxZjY4NWQ5ZDI0MmNkNiJ9fX0=", "Halloween"),
+      CAT_HALLOWEEN("CAT", "entity.cat.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYWUyOTk5NWEwZGY3NTQ3NGNlMWI5MWY0YTQxZDhhZjllOTk2MTNjZWM0MTEyODYxNTg1YmI4YTFiMzc5ZWVlMiJ9fX0=", "Halloween"),
+      FROG_HALLOWEEN("FROG", "entity.frog.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvODMxODE3ZGExZTE3MWEzN2E5MDc3ZDliZGExYTFiZmNhZjVmOWEzNWRjOTM5MTc1MWRiZGE0NDg1MTJlMzI4YSJ9fX0=", "Halloween"),
+      GHAST_HALLOWEEN("HAPPY_GHAST", "entity.ghast.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNzNmYzA2ZTE3NWUwM2IzOTgzMTNmMTc3YTM2NDE3NTMzMjk0MjZlZmJlNjgwZjc5N2ZkMTdkMzMzMzM4NjZmOSJ9fX0=", "Halloween"),
+      GHAST_SCREAMING_HALLOWEEN("GHAST", "entity.ghast.scream", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvM2UzNTVkMGIwYTg3ZTYyOTQwMmFkZmM5YTkwMmUxYzNkNjVkZjAxNDM3YjcxMDA4ZDFhNDExYjBkYTYzNGRkZCJ9fX0=", "Halloween"),
+      SLIME_HALLOWEEN("SLIME", "entity.slime.squish", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOTUxMmJiNWM3ODEzNjA5ZmFiNmQ2ZTcxZDM2NWYyMGE5NjdkNzAwNmU5YzJmYjFiZmZiMjljYWJjOTBkYjQ1NiJ9fX0=", "Halloween"),
+      POLAR_BEAR_HALLOWEEN("POLAR_BEAR", "entity.polar_bear.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYmMxZDczODBjYzc3ZjI5MTZhYmYwYTgyNWQxNDQyMTBiM2RmZDQyMTE1YWNmODU0NjUzMTgwMWFjZDkzNTRmMiJ9fX0=", "Halloween"),
+      SPIDER_HALLOWEEN("SPIDER", "entity.spider.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvM2Q5NjZjMDY2ZTg3OTgyZGUxNjM2YWFlNzM0YmZkOWQ2MzZiYWY5NTdkZjg2OGZlMWE1OWYwZThjYjBkZDZhOSJ9fX0=", "Halloween"),
+      AXOLOTL_HALLOWEEN("AXOLOTL", "entity.axolotl.idle_air", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZDJiOTRjMDY4YWRhMjNmYWZkMjY4NTVkZjZjYmJiODczODdiNDBmZjQxOTVmNzcxZTJhODI0M2ExNjEzOTc1In19fQ==", "Halloween"),
+      MAGMA_CUBE_HALLOWEEN("MAGMA_CUBE", "entity.magma_cube.squish", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYjRiMzViMGUwNjBkMDI0YmQ5MGEzYmI5NzU1NmE4ZWMxYTczMzlmMWEzZGQ4MTVlZTViMThlMWNjOWZhYjM3ZSJ9fX0=", "Halloween"),
+      GLOW_SQUID_HALLOWEEN("GLOW_SQUID", "entity.glow_squid.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOTE1YmViZGZkYmI5NjJjMmRiNmZiYzUwYzk0MDZkNDI4NjYyMmJkMGI0OWFkNWIzNWIwYWRkOTE2NjNiNzRlMyJ9fX0=", "Halloween"),
+      SHULKER_HALLOWEEN("SHULKER", "entity.shulker.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMjY2NjMyNzUwZDU5YWQ1MTJjMDFhNzJhZWNlOGRjYmI2ZjExOThmOTNhNTZiNWVhZjc2MDkwOTgyODQ5YWZiZiJ9fX0=", "Halloween"),
+      PANDA_BLUE_HALLOWEEN("PANDA", "entity.panda.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYmNkMTE1NzY5MGViODJkMDEwZTNhMGE1MjYyNGRhNTY2Yzk1MDk4NjkyYWY4Yjk3MzUxMDA1YzE0M2Q3ODRlYiJ9fX0=", "Halloween"),
+      PANDA_GREEN_HALLOWEEN("PANDA", "entity.panda.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZWEwMWU2ODhmMzYxNjMyODgzYjBlOTg2N2YwMmI4NmUyYjNlMTA1NjYyYTdkMDQyOWRjOTZiMzNiZWRhNDVjZiJ9fX0=", "Halloween"),
+      PANDA_RED_HALLOWEEN("PANDA", "entity.panda.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOGQ4ZWQ5NTQzOTc0ZDkzMDdhMTcyZGExMTVjMGNkNTcxMjZiZGRiNWZkOTI3NjZjMDE0NTM1NWU4OTUwZjNkZSJ9fX0=", "Halloween"),
+      PANDA_YELLOW_HALLOWEEN("PANDA", "entity.panda.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZjFjMmI0MmE1NTc2YTQwNWIzNDhiYmQyMmE2OWRiNGM1NDdlMGNhZjhkMzk0ZjBiNGViNjE4NzU0YTlhMjNkMSJ9fX0=", "Halloween"),
+      BAT_HALLOWEEN("BAT", "entity.bat.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNGNkMGJhNjI1MDVlMGY3MzM2NTE0NzFjYjYxOGNjZDczMjZlYzYxMzhjYmMxMWJmNzNhNTcxN2ZhMTI5MWFiZiJ9fX0=", "Halloween"),
+      ALLAY_HALLOWEEN("ALLAY", "entity.allay.ambient_without_item", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNzNjMGQ3ZTRhZjI0NmNiYjk4Y2Q0NGMzYjExZjY3YTgxNDMyNDI3YWQxNDI2NGZmNmI2YjA5YzFmZDA2OTRhYiJ9fX0=", "Halloween"),
+      BEE_HALLOWEEN("BEE", "entity.bee.loop", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNzgxMzRmNmQ3OTdmNWY3Nzk1NmFiYWY5MmJjMzljYzgyMmUwNGQyMzE5M2MxMDFlNmViNjg5ZmRlZmM1ZTFjIn19fQ==", "Halloween"),
+      BLAZE_HALLOWEEN("BLAZE", "entity.blaze.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZjU4YTZkNzc4NTlhMzJlZDkzMjg4ZmY1YWUwOWE3MjJkYmZhZDQ2Yzg4NWQ2YWZlYzY4NjE3NDc4NzEwMDgxMCJ9fX0=", "Halloween"),
+      CHICKEN_HALLOWEEN("CHICKEN", "entity.chicken.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNWQ2ZjY5Nzc2ODc1OTgwYzYxMjliNGRiZWRhMmFiMmJmMGE4ZDAwZGFmZDEyMjdmZjkxOGMzOTA2OGI1NzdlMyJ9fX0=", "Halloween"),
+      COD_HALLOWEEN("COD", "entity.cod.flop", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNzIyZjk5YWFlNTk5YWQ5ODIzNTYyMzI2OWI4MDEzMGNhOGFmOTJkOTQyZTczMDY3YmIzNjAyMmIwM2FhYzI4NiJ9fX0=", "Halloween"),
+      BOGGED_HALLOWEEN("BOGGED", "entity.bogged.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMThlM2U5Y2Y5MTc4MDcxOGY2MzVhZmQ5OGExZjMxYjQwZWZiYWE2MTViNDQwNWRmNWU1NGUzMWM4Nzk5N2JkZCJ9fX0=", "Halloween"),
+      PUFFERFISH_HALLOWEEN("PUFFERFISH", "entity.puffer_fish.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOWJiMDU3MDQ4ZTYwMmIwNDc0ZjJhYzZiNjY4N2I0MDUwZDliMzI5NGY2MTkyM2JlNTAzMzIzYjQ4M2MxMTkzIn19fQ==", "Halloween"),
+      RABBIT_HALLOWEEN("RABBIT", "entity.rabbit.hurt", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMjE3NTVmYjA0NDk4YzYyOWE1MzRhMTg4MjkwNWMzYWQ5MTFiZTJmNTI3YjgxZmU4YmI4NjBkMGM4YTczM2QyZSJ9fX0=", "Halloween"),
+      VEX_HALLOWEEN("VEX", "entity.vex.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNDViZWUzYmZlODFkMTY3YTNiNTVkY2Q3MGFiNDI3N2IzMDA5ODgyOWVlMmU4YzY0Yjk4MWYxZmMzNjUxYzk2MSJ9fX0=", "Halloween"),
+      TURTLE_HALLOWEEN("TURTLE", "entity.turtle.ambient_land", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYjYzYmQ2MWYxNDhiZGQ3ZGMxNWVmM2Q3ZmRjZWNkMTcyZDIwYjVjZGQwYzlkMGY2MDVlNGE5ZGIzNzE0Y2ZjYiJ9fX0=", "Halloween"),
+      KILLER_RABBIT_HALLOWEEN("RABBIT", "entity.rabbit.hurt", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvODRlYjRhOWZjYzNmYjhiODQ2YWFjMjA1NzMyNDAwOWFjY2UwMWRlNzJhYmFmZDAyZmQwYzFhMTQ2MGE3Y2IxZiJ9fX0=", "Halloween"),
+      PHANTOM_HALLOWEEN("PHANTOM", "entity.phantom.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYWU3N2U1MjAxYWU2ZjAyNTE3YzhhNWQwNjk3MmE4NTE4YmMxZWRjOTBlYjdmNjEyNTEyYThmYzkzMmI4Y2VmMiJ9fX0=", "Halloween"),
+      MOOSHROOM_BROWN_HALLOWEEN("MOOSHROOM", "entity.cow.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvODI1YzI0ZGU3NDk1NTAzNTVmMjY2NWNiMDE3YWRjY2ZlOGFlZDljNmM1MzUwNjA1ODE1NmI0YzRmZTYyMWI1ZiJ9fX0=", "Halloween"),
+      MOOSHROOM_RED_HALLOWEEN("MOOSHROOM", "entity.cow.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvM2Y1Yzk0MWIwODI4N2IzZmVhNGUwNTc0ZmM5YjZiOGU1ZDVjMzAwYmI1MTQyN2I0NWNjM2ZlZWQ0MWQ3MmM2NCJ9fX0=", "Halloween"),
+      ENDERMITE_HALLOWEEN("ENDERMITE", "entity.endermite.ambient", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOGM4NmZiNDAxY2Y2MzhhNzc0NjZlMWE3Zjc4NDRkZDhkNjBlNzFlODExMDE2YjVjNDM1YjgxNDcxNGE4MjUyOCJ9fX0=", "Halloween");
 
       private final String name;
       private final String sound;
       private final String headHash;
       private final UUID headUUID;
+      /** Holiday this head belongs to (e.g. "Halloween"), or null for a regular head. */
+      private final String holiday;
 
       final HeadDrop instance = HeadDrop.getInstance();
 
       EntityHead(String name, String sound, String headHash) {
+            this(name, sound, headHash, null);
+      }
+
+      EntityHead(String name, String sound, String headHash, String holiday) {
             this.name = name;
             this.sound = sound;
             this.headHash = headHash;
             this.headUUID = UUID.nameUUIDFromBytes(headHash.getBytes());
+            this.holiday = holiday;
       }
       public ItemStack getSkull() {
             ItemStack skull = SkullCreator.createSkullWithBase64(headHash, headUUID);
@@ -281,8 +301,19 @@ public enum EntityHead {
             ItemMeta meta = skull.getItemMeta();
             String formattedName = name.substring(0, 1).toUpperCase() + name.substring(1).toLowerCase();
             formattedName = formattedName.replaceAll("_", " ") + "'s Head";
+            if (holiday != null) {
+                  formattedName = holiday + " " + formattedName;
+            }
             Component displayName = Component.text(formattedName, NamedTextColor.YELLOW);
             meta.displayName(displayName);
+
+            // Add drop chance to lore
+            double dropChance = instance.getConfiguration().getDouble(name + ".Chance", 0.0);
+            List<Component> lore = new ArrayList<>();
+            lore.add(Component.empty());
+            lore.add(Component.text("Drop Chance: ", NamedTextColor.GRAY)
+                  .append(Component.text(String.format("%.2f%%", dropChance), NamedTextColor.GREEN)));
+            meta.lore(lore);
 
             skull.setItemMeta(meta);
             return skull;
@@ -297,4 +328,13 @@ public enum EntityHead {
       public String getSound(){
             return sound;
       }
-}
+
+      /** @return the holiday this head belongs to (e.g. "Halloween"), or null for a regular head */
+      public String getHoliday() {
+            return holiday;
+      }
+
+      public boolean isHolidayHead() {
+            return holiday != null;
+      }
+}

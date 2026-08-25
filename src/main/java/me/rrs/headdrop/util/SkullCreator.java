@@ -56,6 +56,8 @@ public class SkullCreator {
 
 		try {
 			meta.setOwningPlayer(Bukkit.getOfflinePlayer(name));
+			// Set display name to the player's name so it doesn't default to "Mob Head"
+			meta.setDisplayName(name + "'s Head");
 			item.setItemMeta(meta);
 		} catch (Exception e) {
 			Bukkit.getLogger().severe("[HeadDrop] Failed to set player head owner for player '" + name + "': " + e.getMessage());

@@ -64,6 +64,7 @@ public class HeadDropAPI {
             if (ThreadLocalRandom.current().nextFloat() * 100.0F > totalChance) return;
 
             ItemStack headItem = config.itemSupplier.get();
+            if (headItem == null) return; // never add a null ItemStack to the drop list
             Player killer = event.getEntity().getKiller();
 
             HeadDropEvent headDropEvent = new HeadDropEvent(killer, event.getEntity(), headItem);
@@ -92,4 +93,4 @@ public class HeadDropAPI {
             return new DropConfiguration(baseChance, newSupplier, points);
         }
     }
-}
+}

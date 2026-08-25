@@ -2,6 +2,7 @@ package me.rrs.headdrop.listener;
 
 import me.rrs.headdrop.HeadDrop;
 import me.rrs.headdrop.database.EntityHead;
+import me.rrs.headdrop.util.HolidayManager;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -21,7 +22,6 @@ import org.bukkit.persistence.PersistentDataType;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 public class HeadGUI implements InventoryHolder {
@@ -35,10 +35,25 @@ public class HeadGUI implements InventoryHolder {
     private static final NamespacedKey BUTTON_KEY = new NamespacedKey(HeadDrop.getInstance(), "gui_button");
 
     private int currentPage = 0;
-    private final List<EntityHead> filteredHeads;
+    /** Pre-built head items: holiday heads only while their holiday is active, and never a null (Drop: false) head. */
+    private final List<ItemStack> items = new ArrayList<>();
+    private final String activeHoliday;
 
     public HeadGUI() {
-        this.filteredHeads = new ArrayList<>(Arrays.asList(EntityHead.values()));
+        HolidayManager holidayManager = HeadDrop.getInstance().getHolidayManager();
+        this.activeHoliday = (holidayManager != null && holidayManager.isHolidayActive())
+                ? holidayManager.getActiveHoliday()
+                : null;
+
+        for (EntityHead head : EntityHead.values()) {
+            if (head.isHolidayHead() && !head.getHoliday().equalsIgnoreCase(String.valueOf(activeHoliday))) {
+                continue; // holiday heads still DROP during their holiday; they are just hidden here otherwise
+            }
+            ItemStack skull = head.getSkull(); // null when <KEY>.Drop is false or the config section is missing
+            if (skull != null) {
+                items.add(skull);
+            }
+        }
     }
 
     @NotNull
@@ -73,12 +88,12 @@ public class HeadGUI implements InventoryHolder {
     private ItemStack createInfoItem() {
         ItemStack info = new ItemStack(Material.BOOK);
         ItemMeta meta = info.getItemMeta();
-        Component displayName = Component.text("Filter: ", NamedTextColor.GOLD)
-                .append(Component.text("", NamedTextColor.WHITE));
-        List<Component> lore = List.of(
-                Component.text("Current items: " + filteredHeads.size(), NamedTextColor.GRAY)
-        );
-        meta.displayName(displayName);
+        List<Component> lore = new ArrayList<>();
+        lore.add(Component.text("Heads: " + items.size(), NamedTextColor.GRAY));
+        if (activeHoliday != null) {
+            lore.add(Component.text("Holiday: " + activeHoliday, NamedTextColor.GOLD));
+        }
+        meta.displayName(Component.text("Mob Heads", NamedTextColor.GOLD));
         meta.lore(lore);
         info.setItemMeta(meta);
         return info;
@@ -86,16 +101,16 @@ public class HeadGUI implements InventoryHolder {
 
     private void populateItems(Inventory inv) {
         int start = currentPage * ITEMS_PER_PAGE;
-        int end = Math.min(start + ITEMS_PER_PAGE, filteredHeads.size());
+        int end = Math.min(start + ITEMS_PER_PAGE, items.size());
 
         for (int i = start; i < end; i++) {
             int slot = 9 + (i - start); // Start from second row
-            inv.setItem(slot, filteredHeads.get(i).getSkull());
+            inv.setItem(slot, items.get(i));
         }
     }
 
     private int getTotalPages() {
-        return (filteredHeads.size() + ITEMS_PER_PAGE - 1) / ITEMS_PER_PAGE;
+        return Math.max(1, (items.size() + ITEMS_PER_PAGE - 1) / ITEMS_PER_PAGE);
     }
 
     public static class GUIListener implements Listener {
@@ -114,7 +129,7 @@ public class HeadGUI implements InventoryHolder {
             if (data.has(BUTTON_KEY, PersistentDataType.STRING)) {
                 String buttonType = data.get(BUTTON_KEY, PersistentDataType.STRING);
                 handleButtonClick(gui, buttonType, player);
-            } else if (e.getRawSlot() >= 9 && e.getRawSlot() < gui.getInventory().getSize()) {
+            } else if (e.getRawSlot() >= 9 && e.getRawSlot() < e.getInventory().getSize()) {
                 handleItemTake(player, clicked);
             }
         }

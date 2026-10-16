@@ -25,6 +25,7 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.logging.Level;
@@ -37,7 +38,7 @@ public class EntityDeath implements Listener {
     private final Map<EntityType, Consumer<EntityDeathEvent>> entityActions = new EnumMap<>(EntityType.class);
     private final ItemUtils itemUtils = new ItemUtils();
     private final List<String> loreList;
-    private final Set<UUID> spawnerSpawnedMobs = new HashSet<>();
+    private final Set<UUID> spawnerSpawnedMobs = ConcurrentHashMap.newKeySet();
     private final boolean worldGuardEnabled;
     private HolidayManager holidayManager;
 
@@ -90,16 +91,20 @@ public class EntityDeath implements Listener {
         }
 
         final String uuid = player.getUniqueId().toString();
+        final String playerName = player.getName();
         final boolean useUuid = config.getBoolean("Database.Online");
-        final int currentCount = useUuid
-                ? HeadDrop.getInstance().getDatabase().getDataByUuid(uuid)
-                : HeadDrop.getInstance().getDatabase().getDataByName(player.getName());
-
-        Bukkit.getScheduler().runTaskAsynchronously(HeadDrop.getInstance(), () -> {
-            if (useUuid) {
-                HeadDrop.getInstance().getDatabase().updateDataByUuid(uuid, player.getName(), currentCount + point);
-            } else {
-                HeadDrop.getInstance().getDatabase().updateDataByName(player.getName(), currentCount + point);
+        HeadDrop plugin = HeadDrop.getInstance();
+        Bukkit.getAsyncScheduler().runNow(plugin, task -> {
+            // Keep read/modify/write together when kills happen in different regions.
+            synchronized (plugin.getDatabase()) {
+                int currentCount = useUuid
+                        ? plugin.getDatabase().getDataByUuid(uuid)
+                        : plugin.getDatabase().getDataByName(playerName);
+                if (useUuid) {
+                    plugin.getDatabase().updateDataByUuid(uuid, playerName, currentCount + point);
+                } else {
+                    plugin.getDatabase().updateDataByName(playerName, currentCount + point);
+                }
             }
         });
     }
@@ -180,7 +185,7 @@ public class EntityDeath implements Listener {
         final String finalDescription = description;
         final String finalFooter = footer;
 
-        Bukkit.getScheduler().runTaskAsynchronously(HeadDrop.getInstance(), () -> {
+        Bukkit.getAsyncScheduler().runNow(HeadDrop.getInstance(), task -> {
             new Embed().msg(finalTitle, finalDescription, finalFooter);
         });
     }
@@ -348,7 +353,10 @@ public class EntityDeath implements Listener {
 
         ItemStack headItem;
         try {
-            headItem = itemSupplier.get();
+            // Apply mappings centrally so variant-specific and newly added mobs are covered.
+            EntityHead holidayHead = holidayManager == null ? null
+                    : holidayManager.getHolidayHead(type, null);
+            headItem = holidayHead != null ? holidayHead.getSkull() : itemSupplier.get();
         } catch (Throwable t) {
             // Always logged: a throwing supplier is a plugin defect, not a configuration choice.
             HeadDrop.getInstance().getLogger().log(Level.SEVERE,
@@ -404,7 +412,15 @@ public class EntityDeath implements Listener {
                 handleEntityDrop(event, "PLAYER", () -> SkullCreator.createSkullWithName(event.getEntity().getName()));
             });
         }catch (NoSuchFieldError | IllegalArgumentException ignored){}
-        // Vanilla mob heads (CREEPER, SKELETON, ZOMBIE, WITHER_SKELETON) use default Minecraft behavior
+        // These mobs participate only when a holiday mapping is active.
+        for (EntityType vanillaType : new EntityType[] {
+                EntityType.CREEPER, EntityType.SKELETON, EntityType.ZOMBIE, EntityType.WITHER_SKELETON}) {
+            entityActions.put(vanillaType, event -> {
+                if (holidayManager != null && holidayManager.getHolidayHead(vanillaType, null) != null) {
+                    handleEntityDrop(event, vanillaType.name(), () -> null);
+                }
+            });
+        }
         try {
             entityActions.put(EntityType.BEE, event -> handleEntityDrop(event, "BEE",
                     wrapWithHolidayCheck(EntityType.BEE, () -> {
@@ -426,6 +442,7 @@ public class EntityDeath implements Listener {
                         if (holidayManager != null && holidayManager.isHolidayActive()) {
                             EntityHead holidayHead = holidayManager.getHolidayHead(EntityType.PANDA, null);
                             if (holidayHead != null) {
+                                if (holidayHead != EntityHead.PANDA_BLUE_HALLOWEEN) return holidayHead.getSkull();
                                 return switch (gene) {
                                     case BROWN -> EntityHead.PANDA_GREEN_HALLOWEEN.getSkull();  // Green gummy bear
                                     case LAZY -> EntityHead.PANDA_RED_HALLOWEEN.getSkull();     // Red gummy bear
@@ -457,6 +474,7 @@ public class EntityDeath implements Listener {
                         if (holidayManager != null && holidayManager.isHolidayActive()) {
                             EntityHead holidayHead = holidayManager.getHolidayHead(EntityType.MOOSHROOM, null);
                             if (holidayHead != null) {
+                                if (holidayHead != EntityHead.MOOSHROOM_RED_HALLOWEEN) return holidayHead.getSkull();
                                 // Return color-specific basket
                                 return switch (mushroomCow.getVariant()) {
                                     case RED -> EntityHead.MOOSHROOM_RED_HALLOWEEN.getSkull();
@@ -729,6 +747,7 @@ public class EntityDeath implements Listener {
                         if (holidayManager != null && holidayManager.isHolidayActive()) {
                             EntityHead holidayHead = holidayManager.getHolidayHead(EntityType.RABBIT, null);
                             if (holidayHead != null) {
+                                if (holidayHead != EntityHead.RABBIT_HALLOWEEN) return holidayHead.getSkull();
                                 // Special case: Killer Bunny gets special basket
                                 if (rabbit.getRabbitType() == Rabbit.Type.THE_KILLER_BUNNY) {
                                     return EntityHead.KILLER_RABBIT_HALLOWEEN.getSkull();
@@ -864,7 +883,10 @@ public class EntityDeath implements Listener {
         }catch (NoSuchFieldError | IllegalArgumentException ignored){}
         try {entityActions.put(EntityType.VINDICATOR, event -> handleEntityDrop(event, "VINDICATOR", EntityHead.VINDICATOR::getSkull));
         }catch (NoSuchFieldError | IllegalArgumentException ignored){}
-        try {entityActions.put(EntityType.VEX, event -> handleEntityDrop(event, "VEX", wrapWithHolidayCheck(EntityType.VEX, EntityHead.VEX::getSkull)));
+        try {entityActions.put(EntityType.VEX, event -> handleEntityDrop(event, "VEX", wrapWithHolidayCheck(EntityType.VEX,
+                () -> ((Vex) event.getEntity()).isCharging()
+                        ? EntityHead.VEX_CHARGE.getSkull()
+                        : EntityHead.VEX.getSkull())));
         }catch (NoSuchFieldError | IllegalArgumentException ignored){}
         try {entityActions.put(EntityType.EVOKER, event -> handleEntityDrop(event, "EVOKER", EntityHead.EVOKER::getSkull));
         }catch (NoSuchFieldError | IllegalArgumentException ignored){}
@@ -981,4 +1003,4 @@ public class EntityDeath implements Listener {
     }
 
 
-}
+}

@@ -8,13 +8,19 @@ import org.bukkit.entity.EntityType;
 import java.io.File;
 import java.io.IOException;
 import java.time.LocalDate;
+import java.time.Clock;
+import java.time.MonthDay;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 
 public class HolidayManager {
     private final HeadDrop plugin;
+    private final Clock clock;
+    private ZoneId holidayZone;
     private YamlDocument holidaysConfig;
     private final Map<String, YamlDocument> holidayConfigs = new HashMap<>();
     private String currentActiveHoliday = null;
@@ -22,7 +28,13 @@ public class HolidayManager {
     private String forcedHoliday = null;  // For testing/debugging
 
     public HolidayManager(HeadDrop plugin) {
+        this(plugin, Clock.systemDefaultZone());
+    }
+
+    HolidayManager(HeadDrop plugin, Clock clock) {
         this.plugin = plugin;
+        this.clock = clock;
+        this.holidayZone = clock.getZone();
         plugin.getLogger().info("[Holiday] Initializing Holiday Manager...");
         loadHolidaysConfig();
         extractHolidayConfigs();
@@ -33,7 +45,7 @@ public class HolidayManager {
             if (currentActiveHoliday != null) {
                 plugin.getLogger().info("[Holiday] ✓ Active Holiday: " + currentActiveHoliday);
             } else {
-                plugin.getLogger().info("[Holiday] No active holidays for current date: " + LocalDate.now());
+                plugin.getLogger().info("[Holiday] No active holidays for current date: " + getCurrentDate());
             }
         } else {
             plugin.getLogger().info("[Holiday] Holiday system is disabled in config");
@@ -41,13 +53,23 @@ public class HolidayManager {
     }
 
     private void loadHolidaysConfig() {
+        holidaysConfig = null;
+        holidayZone = clock.getZone();
         try {
             File holidaysFile = new File(plugin.getDataFolder(), "holidays.yml");
             if (!holidaysFile.exists()) {
                 plugin.saveResource("holidays.yml", false);
             }
             holidaysConfig = YamlDocument.create(holidaysFile);
-        } catch (IOException e) {
+            String zone = holidaysConfig.getString("Holidays.Timezone", "system").trim();
+            if (!zone.equalsIgnoreCase("system")) {
+                try {
+                    holidayZone = ZoneId.of(zone);
+                } catch (java.time.DateTimeException e) {
+                    plugin.getLogger().warning("[Holiday] Invalid timezone '" + zone + "'; using " + holidayZone);
+                }
+            }
+        } catch (IOException | RuntimeException e) {
             plugin.getLogger().severe("Failed to load holidays.yml: " + e.getMessage());
         }
     }
@@ -71,7 +93,11 @@ public class HolidayManager {
         List<String> holidays = holidaysConfig.getStringList("Holidays.List");
 
         for (String holidayName : holidays) {
-            String fileName = "holidays/" + holidayName.toLowerCase() + ".yml";
+            if (!isValidHolidayName(holidayName)) {
+                plugin.getLogger().warning("[Holiday] Invalid holiday name: " + holidayName);
+                continue;
+            }
+            String fileName = "holidays/" + holidayName.toLowerCase(Locale.ROOT) + ".yml";
             File holidayFile = new File(plugin.getDataFolder(), fileName);
 
             // Only extract if file doesn't exist (don't overwrite customizations)
@@ -89,12 +115,13 @@ public class HolidayManager {
     }
 
     private YamlDocument loadHolidayConfig(String holidayName) {
+        if (!isValidHolidayName(holidayName)) return null;
         if (holidayConfigs.containsKey(holidayName)) {
             return holidayConfigs.get(holidayName);
         }
 
         try {
-            String fileName = "holidays/" + holidayName.toLowerCase() + ".yml";
+            String fileName = "holidays/" + holidayName.toLowerCase(Locale.ROOT) + ".yml";
             File holidayFile = new File(plugin.getDataFolder(), fileName);
 
             if (!holidayFile.exists()) {
@@ -109,25 +136,31 @@ public class HolidayManager {
             YamlDocument config = YamlDocument.create(holidayFile);
             holidayConfigs.put(holidayName, config);
             return config;
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
             plugin.getLogger().severe("Failed to load " + holidayName + ".yml: " + e.getMessage());
+            holidayConfigs.put(holidayName, null);
             return null;
         }
     }
 
-    public void checkActiveHoliday() {
+    public synchronized void checkActiveHoliday() {
         checkActiveHoliday(false);
     }
 
-    public void checkActiveHoliday(boolean forceRecheck) {
+    public synchronized void checkActiveHoliday(boolean forceRecheck) {
+        if (forceRecheck) {
+            holidayConfigs.clear();
+            loadHolidaysConfig();
+            extractHolidayConfigs();
+            lastCheckedDate = null;
+        }
         // If a holiday is forced for testing, use that
         if (forcedHoliday != null) {
             currentActiveHoliday = forcedHoliday;
-            plugin.getLogger().info("[Holiday] Using FORCED holiday: " + forcedHoliday);
             return;
         }
 
-        LocalDate today = LocalDate.now();
+        LocalDate today = getCurrentDate();
 
         // Only check once per day for performance (unless forced)
         if (!forceRecheck && lastCheckedDate != null && lastCheckedDate.equals(today)) {
@@ -140,7 +173,7 @@ public class HolidayManager {
         // Always log the date being checked
         plugin.getLogger().info("[Holiday] Checking for active holidays on date: " + today.format(DateTimeFormatter.ofPattern("yyyy-MM-dd (EEEE)")));
 
-        if (!holidaysConfig.getBoolean("Holidays.Enable", false)) {
+        if (!isEnabled()) {
             plugin.getLogger().warning("[Holiday] Holiday system is DISABLED in holidays.yml - Set 'Holidays.Enable: true' to enable");
             return;
         }
@@ -159,36 +192,26 @@ public class HolidayManager {
 
             try {
                 // Parse dates in MM/DD format
-                LocalDate startDate = LocalDate.parse(today.getYear() + "/" + startDateStr,
-                    DateTimeFormatter.ofPattern("yyyy/MM/dd"));
-                LocalDate endDate = LocalDate.parse(today.getYear() + "/" + endDateStr,
-                    DateTimeFormatter.ofPattern("yyyy/MM/dd"));
+                MonthDay startDate = parseDate(startDateStr);
+                MonthDay endDate = parseDate(endDateStr);
+                MonthDay currentDate = MonthDay.from(today);
 
                 plugin.getLogger().info("[Holiday]   - " + holidayName + ": " + startDateStr + " to " + endDateStr + " (" + startDate + " to " + endDate + ")");
 
-                // Handle year wrapping (e.g., Dec 25 to Jan 5)
-                if (endDate.isBefore(startDate)) {
-                    if (today.isBefore(startDate)) {
-                        // We're in the next year part of the range
-                        startDate = startDate.minusYears(1);
-                    } else {
-                        // We're in the same year part of the range
-                        endDate = endDate.plusYears(1);
-                    }
-                    plugin.getLogger().info("[Holiday]     (Year-wrapping holiday, adjusted range: " + startDate + " to " + endDate + ")");
-                }
-
-                boolean inRange = (today.isEqual(startDate) || today.isAfter(startDate)) &&
-                                 (today.isEqual(endDate) || today.isBefore(endDate));
+                boolean afterStart = currentDate.compareTo(startDate) >= 0;
+                boolean beforeEnd = currentDate.compareTo(endDate) <= 0;
+                boolean inRange = endDate.isBefore(startDate)
+                        ? afterStart || beforeEnd : afterStart && beforeEnd;
 
                 plugin.getLogger().info("[Holiday]     Match: " + (inRange ? "YES ✓" : "NO"));
 
                 if (inRange) {
+                    if (loadHolidayConfig(holidayName) == null) continue;
                     currentActiveHoliday = holidayName;
                     plugin.getLogger().info("[Holiday] ════════════════════════════════════════");
                     plugin.getLogger().info("[Holiday] ✓ ACTIVATED: " + holidayName);
                     plugin.getLogger().info("[Holiday] ✓ Date Range: " + startDateStr + " - " + endDateStr);
-                    plugin.getLogger().info("[Holiday] ✓ 30 mob types will drop Halloween heads!");
+                    plugin.getLogger().info("[Holiday] Configured mob mappings will use holiday heads (timezone: " + holidayZone + ")");
                     plugin.getLogger().info("[Holiday] ════════════════════════════════════════");
                     break;
                 }
@@ -205,17 +228,17 @@ public class HolidayManager {
         }
     }
 
-    public boolean isHolidayActive() {
+    public synchronized boolean isHolidayActive() {
         checkActiveHoliday();
         return currentActiveHoliday != null;
     }
 
-    public String getActiveHoliday() {
+    public synchronized String getActiveHoliday() {
         checkActiveHoliday();
         return currentActiveHoliday;
     }
 
-    public EntityHead getHolidayHead(EntityType entityType, EntityHead defaultHead) {
+    public synchronized EntityHead getHolidayHead(EntityType entityType, EntityHead defaultHead) {
         if (!isHolidayActive()) {
             return defaultHead;
         }
@@ -247,21 +270,27 @@ public class HolidayManager {
         }
     }
 
-    public void reload() {
+    public synchronized void reload() {
         holidayConfigs.clear();
         currentActiveHoliday = null;
         lastCheckedDate = null;
         forcedHoliday = null;
         loadHolidaysConfig();
+        extractHolidayConfigs();
         checkActiveHoliday();
     }
 
     /**
      * Force a specific holiday to be active (for testing)
      */
-    public void forceHoliday(String holidayName) {
-        forcedHoliday = holidayName;
-        currentActiveHoliday = holidayName;
+    public synchronized void forceHoliday(String holidayName) {
+        String configuredName = holidaysConfig == null ? null : holidaysConfig.getStringList("Holidays.List").stream()
+                .filter(name -> name.equalsIgnoreCase(holidayName)).findFirst().orElse(null);
+        if (configuredName == null || loadHolidayConfig(configuredName) == null) {
+            throw new IllegalArgumentException("Unknown holiday or missing mapping file. Check Holidays.List and holidays/<name>.yml.");
+        }
+        forcedHoliday = configuredName;
+        currentActiveHoliday = configuredName;
         lastCheckedDate = null; // Clear cache
         plugin.getLogger().info("[Holiday] Forced holiday: " + holidayName);
     }
@@ -269,10 +298,35 @@ public class HolidayManager {
     /**
      * Clear forced holiday and return to normal date-based detection
      */
-    public void clearForcedHoliday() {
+    public synchronized void clearForcedHoliday() {
         forcedHoliday = null;
         lastCheckedDate = null; // Force recheck
         checkActiveHoliday();
         plugin.getLogger().info("[Holiday] Cleared forced holiday, using date-based detection");
+    }
+
+    public synchronized boolean isEnabled() {
+        return holidaysConfig != null && holidaysConfig.getBoolean("Holidays.Enable", false);
+    }
+
+    public synchronized LocalDate getCurrentDate() {
+        return LocalDate.now(clock.withZone(holidayZone));
+    }
+
+    public synchronized String getTimezone() {
+        return holidayZone.getId();
+    }
+
+    private static boolean isValidHolidayName(String name) {
+        return name != null && name.matches("[A-Za-z0-9_-]+");
+    }
+
+    private static MonthDay parseDate(String value) {
+        String date = value.trim();
+        if (!date.matches("\\d{1,2}/\\d{1,2}")) {
+            throw new IllegalArgumentException("Expected MM/DD");
+        }
+        String[] parts = date.split("/");
+        return MonthDay.of(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]));
     }
 }

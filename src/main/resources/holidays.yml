@@ -5,6 +5,9 @@
 Holidays:
   Enable: true  # Enable/disable the holiday system globally
 
+  # Use system for the server timezone, or a zone such as America/Chicago.
+  Timezone: "system"
+
   # List of active holidays (must match holiday config file names)
   List:
     - Halloween

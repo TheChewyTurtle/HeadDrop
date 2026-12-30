@@ -1,0 +1,8 @@
+# New Year's Eve, New Year's Day and January 2. Uses each mob's normal chance.
+# These five mobs have no Christmas mapping, so both collections work on Dec 31.
+Mobs:
+  PIGLIN: PIGLIN_NEWYEAR # https://minecraft-heads.com/custom-heads/head/90877-golden-clock
+  GHAST: GHAST_NEWYEAR # https://minecraft-heads.com/index.php/custom-heads/head/40194-firework-rocket-rainbow
+  BREEZE: BREEZE_NEWYEAR # https://minecraft-heads.com/custom-heads/head/37579-balloons
+  ARMADILLO: ARMADILLO_NEWYEAR # https://minecraft-heads.com/custom-heads/head/19802-disco-ball
+  DROWNED: DROWNED_NEWYEAR # https://minecraft-heads.com/custom-heads/head/121988-wine-glass-champagne

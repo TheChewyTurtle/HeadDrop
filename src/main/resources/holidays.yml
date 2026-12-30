@@ -4,10 +4,18 @@
 
 Holidays:
   Enable: true  # Enable/disable the holiday system globally
+  Christmas-Pack-Revision: 1 # Tracks installation of the bundled Christmas schedule
+  NewYear-Pack-Revision: 1 # Tracks installation of the three-day New Year event
+
+  # Use system for the server timezone, or a zone such as America/Chicago.
+  Timezone: "system"
 
   # List of active holidays (must match holiday config file names)
   List:
     - Halloween
+    - Thanksgiving
+    - Christmas
+    - NewYear
 
   # Halloween Configuration
   # October 1st through October 31st (USA Date Format: MM/DD)
@@ -16,12 +24,26 @@ Holidays:
     End-Date: "10/31"
     Description: "Spooky pumpkin heads for Halloween!"
 
-  # Example: Christmas Configuration (disabled by default)
-  # December 20th through December 26th
-  # Christmas:
-  #   Start-Date: "12/20"
-  #   End-Date: "12/26"
-  #   Description: "Festive holiday heads!"
+  # USA Thanksgiving / fall decorations: November 1 through December 5, every year.
+  Thanksgiving:
+    Start-Date: "11/01"
+    End-Date: "12/05"
+    Description: "Thanksgiving and fall decorations"
+
+  # Christmas decorations start after the fall event ends.
+  Christmas:
+    Start-Date: "12/06"
+    End-Date: "12/31"
+    Description: "Christmas decorations"
+
+  # Runs through January 2 inclusive. On December 31, Christmas remains
+  # active for other mobs. Each kill still gets just one head roll.
+  NewYear:
+    Start-Date: "12/31"
+    End-Date: "01/02"
+    # Show first in the menu. Shared drops split evenly, regardless of menu order.
+    Overlay: true
+    Description: "New Year's countdown and party decorations"
 
   # Example: Easter Configuration (disabled by default)
   # Note: Easter dates vary each year, so you'll need to update the dates annually

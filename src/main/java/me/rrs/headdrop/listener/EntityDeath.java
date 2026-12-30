@@ -12,6 +12,7 @@ import me.rrs.headdrop.util.HolidayManager;
 import me.rrs.headdrop.util.ItemUtils;
 import me.rrs.headdrop.util.SkullCreator;
 import org.bukkit.Bukkit;
+import org.bukkit.Keyed;
 import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.*;
@@ -26,6 +27,7 @@ import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.logging.Level;
 import java.util.stream.IntStream;
 
 
@@ -87,19 +89,53 @@ public class EntityDeath implements Listener {
             return;
         }
 
-        final String uuid = player.getUniqueId().toString();
-        final boolean useUuid = config.getBoolean("Database.Online");
-        final int currentCount = useUuid
-                ? HeadDrop.getInstance().getDatabase().getDataByUuid(uuid)
-                : HeadDrop.getInstance().getDatabase().getDataByName(player.getName());
+        HeadDrop plugin = HeadDrop.getInstance();
+        String uuid = player.getUniqueId().toString();
+        String name = player.getName();
+        boolean useUuid = config.getBoolean("Database.Online");
+        Bukkit.getAsyncScheduler().runNow(plugin, task ->
+                plugin.getDatabase().addHeadPoints(uuid, name, point, useUuid));
+    }
 
-        Bukkit.getScheduler().runTaskAsynchronously(HeadDrop.getInstance(), () -> {
-            if (useUuid) {
-                HeadDrop.getInstance().getDatabase().updateDataByUuid(uuid, player.getName(), currentCount + point);
-            } else {
-                HeadDrop.getInstance().getDatabase().updateDataByName(player.getName(), currentCount + point);
-            }
-        });
+    // ---------------------------------------------------------------------
+    // Diagnostics: Config.Debug logs the drop pipeline for EVERY entity;
+    // Config.Debug-Player-Drops logs it for player deaths only.
+    // ---------------------------------------------------------------------
+    private boolean shouldDebug(EntityType type) {
+        return config.getBoolean("Config.Debug", false)
+                || (type == EntityType.PLAYER && config.getBoolean("Config.Debug-Player-Drops", true));
+    }
+
+    private void debug(EntityType type, String message) {
+        if (shouldDebug(type)) {
+            HeadDrop.getInstance().getLogger().info("[Drop:" + type + "] " + message);
+        }
+    }
+
+    private void debugBlocked(EntityType type, String reason) {
+        if (shouldDebug(type)) {
+            HeadDrop.getInstance().getLogger().warning("[Drop:" + type + "] BLOCKED: " + reason);
+        }
+    }
+
+    /**
+     * Returns the registry key path of a mob variant, e.g. "tabby", "temperate", "british_shorthair", "armorer".
+     * Cat.Type, Frog.Variant, Villager.Profession, Wolf.Variant, ... are registry-backed {@link Keyed} objects on
+     * modern Paper, so their toString() is NOT the constant name. Never throws; returns "" for null.
+     */
+    static String variantKey(Object variant) {
+        if (variant == null) return "";
+        if (variant instanceof Keyed keyed) {
+            return keyed.getKey().getKey().toLowerCase(Locale.ROOT);
+        }
+        String raw = variant.toString();
+        int slash = raw.indexOf(" / minecraft:");
+        if (slash >= 0) {
+            int start = slash + " / minecraft:".length();
+            int end = raw.indexOf(']', start);
+            if (end > start) return raw.substring(start, end).toLowerCase(Locale.ROOT);
+        }
+        return raw.toLowerCase(Locale.ROOT);
     }
 
     private double getLootingLevel(ItemStack item) {
@@ -150,24 +186,58 @@ public class EntityDeath implements Listener {
         }
     }
 
+    private static final String HOLIDAY_WEAPON = "headdrop-holiday-weapon";
+    private record HolidayWeapon(UUID player, String material, int fireAspect) {}
+
+    // Entity metadata expires with the entity; no global map of living mobs is retained.
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void recordHolidayWeapon(org.bukkit.event.entity.EntityDamageByEntityEvent event) {
+        if (event.getEntityType() != EntityType.CHICKEN && event.getEntityType() != EntityType.PIG) return;
+        if (event.getFinalDamage() <= 0) return;
+        if (event.getDamager() instanceof Player player) {
+            ItemStack weapon = player.getInventory().getItemInMainHand();
+            event.getEntity().setMetadata(HOLIDAY_WEAPON, new org.bukkit.metadata.FixedMetadataValue(
+                    HeadDrop.getInstance(), new HolidayWeapon(player.getUniqueId(), weapon.getType().name(),
+                    weapon.getEnchantmentLevel(Enchantment.FIRE_ASPECT))));
+        } else {
+            // Projectiles and other attackers must not inherit an earlier melee weapon.
+            event.getEntity().removeMetadata(HOLIDAY_WEAPON, HeadDrop.getInstance());
+        }
+    }
+
+    private HolidayWeapon getHolidayWeapon(LivingEntity entity, Player killer) {
+        for (org.bukkit.metadata.MetadataValue value : entity.getMetadata(HOLIDAY_WEAPON)) {
+            if (value.getOwningPlugin() == HeadDrop.getInstance()
+                    && value.value() instanceof HolidayWeapon hit && killer != null
+                    && hit.player().equals(killer.getUniqueId())) return hit;
+        }
+        return new HolidayWeapon(null, "AIR", 0);
+    }
+
     @EventHandler(priority = EventPriority.HIGH)
     public void entityDropHeadEvent(EntityDeathEvent event) {
         LivingEntity entity = event.getEntity();
         Player killer = entity.getKiller();
+        EntityType type = event.getEntityType();
 
-        if (!config.getBoolean(event.getEntityType() + ".Drop")) {
+        debug(type, "Processing death of '" + entity.getName() + "' | killer: " + (killer != null ? killer.getName() : "null/environment"));
+
+        if (!config.getBoolean(type + ".Drop")) {
+            debugBlocked(type, "'" + type + ".Drop' is false (or the section is missing) in config.yml");
             return;
         }
 
         if (spawnerSpawnedMobs.remove(entity.getUniqueId())) {
+            debugBlocked(type, "entity was spawned from a spawner (Nerf-Spawner enabled)");
             return;
         }
 
         if (!isDropAllowed(entity, killer)) {
-            return;
+            return; // isDropAllowed() logs the specific reason
         }
 
         if (worldGuardEnabled && !WorldGuardSupport.canDrop(entity.getLocation())) {
+            debugBlocked(type, "WorldGuard region at " + entity.getLocation() + " does not allow HeadDrop (set the 'HeadDrop' flag to ALLOW)");
             return;
         }
 
@@ -188,48 +258,85 @@ public class EntityDeath implements Listener {
             }
         }
 
+        debug(type, "Loot bonus: " + lootBonus + "% (looting=" + enableLooting + ", permChance=" + enablePermChance + ")");
+
         Consumer<EntityDeathEvent> action = entityActions.get(entity.getType());
-        if (action != null) {
-            ActionContext.setLootBonus(lootBonus);
+        if (action == null) {
+            debugBlocked(type, "no drop handler registered for this entity type");
+            return;
+        }
+        ActionContext.setLootBonus(lootBonus);
+        try {
             action.accept(event);
+        } finally {
             ActionContext.clearLootBonus();
         }
     }
 
     private boolean isDropAllowed(LivingEntity entity, Player killer) {
+        EntityType type = entity.getType();
+
+        // Baby mob check
         if (!config.getBoolean("Config.Baby-HeadDrop")
                 && entity instanceof Ageable ageable
                 && !ageable.isAdult()) {
+            debugBlocked(type, "baby mob and Config.Baby-HeadDrop is false");
             return false;
         }
 
+        // Weapon requirement check
         if (config.getBoolean("Require-Weapon.Enable")) {
             List<String> requiredWeapons = config.getStringList("Require-Weapon.Weapons");
 
-            if (requiredWeapons == null || requiredWeapons.isEmpty()) return false;
-            if (killer == null) return false;
+            if (requiredWeapons == null || requiredWeapons.isEmpty()) {
+                debugBlocked(type, "Require-Weapon is enabled but the weapons list is empty");
+                return false;
+            }
+            if (killer == null) {
+                debugBlocked(type, "Require-Weapon is enabled but killer is null (environmental death)");
+                return false;
+            }
 
             ItemStack weapon = killer.getInventory().getItemInMainHand();
             String weaponName = weapon.getType().name();
-            return requiredWeapons.stream()
+            boolean weaponAllowed = requiredWeapons.stream()
                     .filter(Objects::nonNull)
                     .map(String::toUpperCase)
                     .anyMatch(weaponName::equals);
+
+            if (!weaponAllowed) {
+                debugBlocked(type, "killer weapon '" + weaponName + "' is not in Require-Weapon.Weapons");
+            }
+            return weaponAllowed;
         }
 
+        // Killer requirement check
         if (config.getBoolean("Config.Require-Killer-Player") && killer == null) {
+            debugBlocked(type, "Config.Require-Killer-Player is true but killer is null (environmental death)");
             return false;
         }
 
-        if ((killer == null || !killer.hasPermission("headdrop.killer"))) {
+        // Permission check
+        if (killer == null) {
+            debugBlocked(type, "killer is null (cannot check 'headdrop.killer' permission)");
+            return false;
+        }
+        if (!killer.hasPermission("headdrop.killer")) {
+            debugBlocked(type, "killer '" + killer.getName() + "' lacks the 'headdrop.killer' permission");
             return false;
         }
 
-        return !config.getStringList("Config.Disable-Worlds")
-                .contains(entity.getWorld().getName());
+        // World blacklist check
+        if (config.getStringList("Config.Disable-Worlds").contains(entity.getWorld().getName())) {
+            debugBlocked(type, "world '" + entity.getWorld().getName() + "' is in Config.Disable-Worlds");
+            return false;
+        }
+
+        return true;
     }
 
     protected void handleEntityDrop(EntityDeathEvent event, String entityType, Supplier<ItemStack> itemSupplier) {
+        EntityType type = event.getEntityType();
         String configKey = entityType + ".Chance";
         double baseChanceDouble = config.getDouble(configKey, 5.0);
         float baseChance = (float) baseChanceDouble;
@@ -252,28 +359,44 @@ public class EntityDeath implements Listener {
 
         float randomValue = ThreadLocalRandom.current().nextFloat() * 100.0F;
 
-        // Debug logging
-        if (config.getBoolean("Config.Debug", false)) {
-            HeadDrop.getInstance().getLogger().info(String.format("[DEBUG] %s: configKey='%s', raw=%.2f, base=%.2f, bonus=%.2f, forceMode=%s, forced=%b, total=%.2f, roll=%.2f, willDrop=%b",
-                entityType, configKey, baseChanceDouble, baseChance, lootBonus, forceMode, forcedDrop, totalChance, randomValue, randomValue <= totalChance));
-        }
+        debug(type, String.format("configKey='%s', base=%.2f, bonus=%.2f, forceMode=%s, forced=%b, total=%.2f, roll=%.2f, willDrop=%b",
+                configKey, baseChance, lootBonus, forceMode, forcedDrop, totalChance, randomValue, randomValue <= totalChance));
 
         if (randomValue > totalChance) {
+            debugBlocked(type, String.format("random roll failed (%.2f > %.2f)", randomValue, totalChance));
             return;
         }
 
-        ItemStack headItem = itemSupplier.get();
-
+        ItemStack headItem;
+        try {
+            // The base chance already passed. Select at most one eligible holiday design.
+            HolidayWeapon hit = getHolidayWeapon(event.getEntity(), killer);
+            EntityHead holidayHead = holidayManager == null ? null
+                    : holidayManager.rollHolidayHead(type, hit.material(), hit.fireAspect());
+            headItem = holidayHead != null ? holidayHead.getSkull() : itemSupplier.get();
+        } catch (Throwable t) {
+            // Always logged: a throwing supplier is a plugin defect, not a configuration choice.
+            HeadDrop.getInstance().getLogger().log(Level.SEVERE,
+                    "[HeadDrop] Head supplier for " + entityType + " threw an exception; no head was dropped", t);
+            return;
+        }
+        if (headItem == null) {
+            debugBlocked(type, "head supplier returned null (is '" + entityType + ".Drop' false or the config section missing?)");
+            return;
+        }
 
         HeadDropEvent headDropEvent = new HeadDropEvent(killer, event.getEntity(), headItem);
         Bukkit.getPluginManager().callEvent(headDropEvent);
         if (headDropEvent.isCancelled()) {
+            debugBlocked(type, "HeadDropEvent was cancelled by another plugin");
             return;
         }
 
-        itemUtils.addLore(headItem, loreList, event.getEntity().getKiller());
+        itemUtils.addLore(headItem, loreList, killer);
         event.getDrops().add(headItem);
 
+        debug(type, "SUCCESS: head added to drops of '" + event.getEntity().getName() + "'"
+                + (killer != null ? " (killer: " + killer.getName() + ")" : ""));
 
         if (killer != null) {
             if (config.getBoolean("Bot.Enable")) {
@@ -306,7 +429,15 @@ public class EntityDeath implements Listener {
                 handleEntityDrop(event, "PLAYER", () -> SkullCreator.createSkullWithName(event.getEntity().getName()));
             });
         }catch (NoSuchFieldError | IllegalArgumentException ignored){}
-        // Vanilla mob heads (CREEPER, SKELETON, ZOMBIE, WITHER_SKELETON) use default Minecraft behavior
+        // These mobs participate only when a holiday mapping is active.
+        for (EntityType vanillaType : new EntityType[] {
+                EntityType.CREEPER, EntityType.SKELETON, EntityType.ZOMBIE, EntityType.WITHER_SKELETON}) {
+            entityActions.put(vanillaType, event -> {
+                if (holidayManager != null && holidayManager.getHolidayHead(vanillaType, null) != null) {
+                    handleEntityDrop(event, vanillaType.name(), () -> null);
+                }
+            });
+        }
         try {
             entityActions.put(EntityType.BEE, event -> handleEntityDrop(event, "BEE",
                     wrapWithHolidayCheck(EntityType.BEE, () -> {
@@ -319,41 +450,35 @@ public class EntityDeath implements Listener {
             entityActions.put(EntityType.PANDA, event -> handleEntityDrop(event, "PANDA",
                     () -> {
                         Panda panda = (Panda) event.getEntity();
-                        String gene = panda.getMainGene().toString().toLowerCase();
+                        // Use the COMBINED (visually expressed) gene. WEAK and BROWN are recessive: a panda with
+                        // main=WEAK hidden=NORMAL looks and behaves like a normal panda, so getMainGene() alone
+                        // wrongly handed out the sickly head.
+                        Panda.Gene gene = panda.getCombinedGene();
 
-                        // Check for Halloween holiday - map genes to gummy bear colors
+                        // Halloween: map genes to gummy bear colours
                         if (holidayManager != null && holidayManager.isHolidayActive()) {
                             EntityHead holidayHead = holidayManager.getHolidayHead(EntityType.PANDA, null);
                             if (holidayHead != null) {
-                                // Map panda genes to gummy bear colors
-                                if (gene.contains("brown")) {
-                                    return EntityHead.PANDA_GREEN_HALLOWEEN.getSkull();  // Green gummy bear
-                                } else if (gene.contains("lazy")) {
-                                    return EntityHead.PANDA_RED_HALLOWEEN.getSkull();    // Red gummy bear
-                                } else if (gene.contains("weak")) {
-                                    return EntityHead.PANDA_YELLOW_HALLOWEEN.getSkull(); // Yellow gummy bear
-                                } else {
-                                    // Normal, worried, playful, aggressive get blue
-                                    return EntityHead.PANDA_BLUE_HALLOWEEN.getSkull();   // Blue gummy bear
-                                }
+                                if (holidayHead != EntityHead.PANDA_BLUE_HALLOWEEN) return holidayHead.getSkull();
+                                return switch (gene) {
+                                    case BROWN -> EntityHead.PANDA_GREEN_HALLOWEEN.getSkull();  // Green gummy bear
+                                    case LAZY -> EntityHead.PANDA_RED_HALLOWEEN.getSkull();     // Red gummy bear
+                                    case WEAK -> EntityHead.PANDA_YELLOW_HALLOWEEN.getSkull();  // Yellow gummy bear
+                                    default -> EntityHead.PANDA_BLUE_HALLOWEEN.getSkull();      // Normal, worried, playful, aggressive
+                                };
                             }
                         }
 
                         // Non-holiday: use normal panda heads
-                        if (gene.contains("brown")) {
-                            return EntityHead.PANDA_BROWN.getSkull();
-                        } else if (gene.contains("lazy")) {
-                            return EntityHead.PANDA_LAZY.getSkull();
-                        } else if (gene.contains("worried")) {
-                            return EntityHead.PANDA_WORRIED.getSkull();
-                        } else if (gene.contains("playful")) {
-                            return EntityHead.PANDA_PLAYFUL.getSkull();
-                        } else if (gene.contains("weak")) {
-                            return EntityHead.PANDA_WEAK.getSkull();
-                        } else if (gene.contains("aggressive")) {
-                            return EntityHead.PANDA_AGGRESSIVE.getSkull();
-                        }
-                        return EntityHead.PANDA.getSkull();
+                        return switch (gene) {
+                            case BROWN -> EntityHead.PANDA_BROWN.getSkull();
+                            case LAZY -> EntityHead.PANDA_LAZY.getSkull();
+                            case WORRIED -> EntityHead.PANDA_WORRIED.getSkull();
+                            case PLAYFUL -> EntityHead.PANDA_PLAYFUL.getSkull();
+                            case WEAK -> EntityHead.PANDA_WEAK.getSkull();
+                            case AGGRESSIVE -> EntityHead.PANDA_AGGRESSIVE.getSkull();
+                            default -> EntityHead.PANDA.getSkull();
+                        };
                     }));
         } catch (NoSuchFieldError | IllegalArgumentException ignored) {}
 
@@ -366,6 +491,7 @@ public class EntityDeath implements Listener {
                         if (holidayManager != null && holidayManager.isHolidayActive()) {
                             EntityHead holidayHead = holidayManager.getHolidayHead(EntityType.MOOSHROOM, null);
                             if (holidayHead != null) {
+                                if (holidayHead != EntityHead.MOOSHROOM_RED_HALLOWEEN) return holidayHead.getSkull();
                                 // Return color-specific basket
                                 return switch (mushroomCow.getVariant()) {
                                     case RED -> EntityHead.MOOSHROOM_RED_HALLOWEEN.getSkull();
@@ -385,17 +511,17 @@ public class EntityDeath implements Listener {
             entityActions.put(EntityType.ZOMBIE_VILLAGER, event -> handleEntityDrop(event, "ZOMBIE_VILLAGER",
                     () -> {
                         ZombieVillager zombieVillager = (ZombieVillager) event.getEntity();
-                        return switch (zombieVillager.getVillagerProfession().toString()) {
-                            case "ARMORER" -> EntityHead.ZOMBIE_VILLAGER_ARMORER.getSkull();
-                            case "BUTCHER" -> EntityHead.ZOMBIE_VILLAGER_BUTCHER.getSkull();
-                            case "CARTOGRAPHER" -> EntityHead.ZOMBIE_VILLAGER_CARTOGRAPHER.getSkull();
-                            case "CLERIC" -> EntityHead.ZOMBIE_VILLAGER_CLERIC.getSkull();
-                            case "FARMER" -> EntityHead.ZOMBIE_VILLAGER_FARMER.getSkull();
-                            case "FISHERMAN" -> EntityHead.ZOMBIE_VILLAGER_FISHERMAN.getSkull();
-                            case "FLETCHER" -> EntityHead.ZOMBIE_VILLAGER_FLETCHER.getSkull();
-                            case "LIBRARIAN" -> EntityHead.ZOMBIE_VILLAGER_LIBRARIAN.getSkull();
-                            case "SHEPHERD" -> EntityHead.ZOMBIE_VILLAGER_SHEPHERD.getSkull();
-                            case "WEAPONSMITH" -> EntityHead.ZOMBIE_VILLAGER_WEAPONSMITH.getSkull();
+                        return switch (variantKey(zombieVillager.getVillagerProfession())) {
+                            case "armorer" -> EntityHead.ZOMBIE_VILLAGER_ARMORER.getSkull();
+                            case "butcher" -> EntityHead.ZOMBIE_VILLAGER_BUTCHER.getSkull();
+                            case "cartographer" -> EntityHead.ZOMBIE_VILLAGER_CARTOGRAPHER.getSkull();
+                            case "cleric" -> EntityHead.ZOMBIE_VILLAGER_CLERIC.getSkull();
+                            case "farmer" -> EntityHead.ZOMBIE_VILLAGER_FARMER.getSkull();
+                            case "fisherman" -> EntityHead.ZOMBIE_VILLAGER_FISHERMAN.getSkull();
+                            case "fletcher" -> EntityHead.ZOMBIE_VILLAGER_FLETCHER.getSkull();
+                            case "librarian" -> EntityHead.ZOMBIE_VILLAGER_LIBRARIAN.getSkull();
+                            case "shepherd" -> EntityHead.ZOMBIE_VILLAGER_SHEPHERD.getSkull();
+                            case "weaponsmith" -> EntityHead.ZOMBIE_VILLAGER_WEAPONSMITH.getSkull();
                             default -> EntityHead.ZOMBIE_VILLAGER_NULL.getSkull();
                         };
                     }));
@@ -430,7 +556,7 @@ public class EntityDeath implements Listener {
                             case RED -> EntityHead.TROPICAL_FISH_RED.getSkull();
                             case BLACK -> EntityHead.TROPICAL_FISH_BLACK.getSkull();
                             case ORANGE -> EntityHead.TROPICAL_FISH_ORANGE.getSkull();
-                            default -> throw new IllegalStateException("Unexpected value: " + tropicalFish.getBodyColor());
+                            default -> EntityHead.TROPICAL_FISH_ORANGE.getSkull();
                         };
                     }));
         }catch (NoSuchFieldError | IllegalArgumentException ignored){}
@@ -472,19 +598,19 @@ public class EntityDeath implements Listener {
             entityActions.put(EntityType.CAT, event -> handleEntityDrop(event, "CAT",
                     wrapWithHolidayCheck(EntityType.CAT, () -> {
                         Cat cat = (Cat) event.getEntity();
-                        return switch (cat.getCatType().toString()) {
-                            case "BLACK" -> EntityHead.CAT_BLACK.getSkull();
-                            case "BRITISH_SHORTHAIR" -> EntityHead.CAT_BRITISH.getSkull();
-                            case "CALICO" -> EntityHead.CAT_CALICO.getSkull();
-                            case "JELLIE" -> EntityHead.CAT_JELLIE.getSkull();
-                            case "PERSIAN" -> EntityHead.CAT_PERSIAN.getSkull();
-                            case "RAGDOLL" -> EntityHead.CAT_RAGDOLL.getSkull();
-                            case "RED" -> EntityHead.CAT_RED.getSkull();
-                            case "SIAMESE" -> EntityHead.CAT_SIAMESE.getSkull();
-                            case "TABBY" -> EntityHead.CAT_TABBY.getSkull();
-                            case "ALL_BLACK" -> EntityHead.CAT_ALL_BLACK.getSkull();
-                            case "WHITE" -> EntityHead.CAT_WHITE.getSkull();
-                            default -> throw new IllegalStateException("Unexpected value: " + cat.getCatType());
+                        return switch (variantKey(cat.getCatType())) {
+                            case "black" -> EntityHead.CAT_BLACK.getSkull();
+                            case "british_shorthair" -> EntityHead.CAT_BRITISH.getSkull();
+                            case "calico" -> EntityHead.CAT_CALICO.getSkull();
+                            case "jellie" -> EntityHead.CAT_JELLIE.getSkull();
+                            case "persian" -> EntityHead.CAT_PERSIAN.getSkull();
+                            case "ragdoll" -> EntityHead.CAT_RAGDOLL.getSkull();
+                            case "red" -> EntityHead.CAT_RED.getSkull();
+                            case "siamese" -> EntityHead.CAT_SIAMESE.getSkull();
+                            case "tabby" -> EntityHead.CAT_TABBY.getSkull();
+                            case "all_black" -> EntityHead.CAT_ALL_BLACK.getSkull();
+                            case "white" -> EntityHead.CAT_WHITE.getSkull();
+                            default -> EntityHead.CAT_TABBY.getSkull();
                         };
                     })));
         }catch (NoSuchFieldError | IllegalArgumentException ignored){}
@@ -505,11 +631,11 @@ public class EntityDeath implements Listener {
             entityActions.put(EntityType.FROG, event -> handleEntityDrop(event, "FROG",
                     wrapWithHolidayCheck(EntityType.FROG, () -> {
                         Frog frog = (Frog) event.getEntity();
-                        return switch (frog.getVariant().toString()) {
-                            case "TEMPERATE" -> EntityHead.FROG_TEMPERATE.getSkull();
-                            case "WARM" -> EntityHead.FROG_WARM.getSkull();
-                            case "COLD" -> EntityHead.FROG_COLD.getSkull();
-                            default -> throw new IllegalStateException("Unexpected value: " + frog.getVariant());
+                        return switch (variantKey(frog.getVariant())) {
+                            case "temperate" -> EntityHead.FROG_TEMPERATE.getSkull();
+                            case "warm" -> EntityHead.FROG_WARM.getSkull();
+                            case "cold" -> EntityHead.FROG_COLD.getSkull();
+                            default -> EntityHead.FROG_TEMPERATE.getSkull();
                         };
                     })));
         }catch (NoSuchFieldError | IllegalArgumentException ignored){}
@@ -556,32 +682,8 @@ public class EntityDeath implements Listener {
             entityActions.put(EntityType.WOLF, event -> handleEntityDrop(event, "WOLF",
                     () -> {
                         Wolf wolf = (Wolf) event.getEntity();
-                        // Extract variant name from CraftVariant string
-                        // Format: CraftVariant{holder=Reference{ResourceKey[minecraft:wolf_variant / minecraft:spotted]=...}}
-                        String variantRaw = wolf.getVariant().toString();
-                        if (config.getBoolean("Config.Debug", false)) {
-                            HeadDrop.getInstance().getLogger().info("WOLF VARIANT RAW: " + variantRaw);
-                        }
-                        String variant = "PALE"; // default
-
-                        // Look for " / minecraft:" to find the variant name after the slash
-                        if (variantRaw.contains(" / minecraft:")) {
-                            int start = variantRaw.indexOf(" / minecraft:") + 13; // Length of " / minecraft:"
-                            int end = variantRaw.indexOf("]", start);
-                            if (end > start) {
-                                variant = variantRaw.substring(start, end).toUpperCase();
-                            }
-                        } else if (variantRaw.contains(":")) {
-                            // Fallback: just look for any content after last colon
-                            int start = variantRaw.lastIndexOf(":") + 1;
-                            int end = variantRaw.indexOf("]", start);
-                            if (end > start) {
-                                variant = variantRaw.substring(start, end).toUpperCase();
-                            }
-                        }
-                        if (config.getBoolean("Config.Debug", false)) {
-                            HeadDrop.getInstance().getLogger().info("WOLF VARIANT EXTRACTED: " + variant + " | isAngry: " + wolf.isAngry());
-                        }
+                        String variant = variantKey(wolf.getVariant()).toUpperCase(Locale.ROOT);
+                        debug(EntityType.WOLF, "variant=" + variant + " angry=" + wolf.isAngry());
                         switch (variant) {
                             case "ASHEN" -> {
                                 if (wolf.isAngry()) {
@@ -635,20 +737,20 @@ public class EntityDeath implements Listener {
             entityActions.put(EntityType.VILLAGER, event -> handleEntityDrop(event, "VILLAGER",
                     () -> {
                         Villager villager = (Villager) event.getEntity();
-                        return switch (villager.getProfession().toString()) {
-                            case "WEAPONSMITH" -> EntityHead.VILLAGER_WEAPONSMITH.getSkull();
-                            case "SHEPHERD" -> EntityHead.VILLAGER_SHEPHERD.getSkull();
-                            case "LIBRARIAN" -> EntityHead.VILLAGER_LIBRARIAN.getSkull();
-                            case "FLETCHER" -> EntityHead.VILLAGER_FLETCHER.getSkull();
-                            case "FISHERMAN" -> EntityHead.VILLAGER_FISHERMAN.getSkull();
-                            case "FARMER" -> EntityHead.VILLAGER_FARMER.getSkull();
-                            case "CLERIC" -> EntityHead.VILLAGER_CLERIC.getSkull();
-                            case "CARTOGRAPHER" -> EntityHead.VILLAGER_CARTOGRAPHER.getSkull();
-                            case "BUTCHER" -> EntityHead.VILLAGER_BUTCHER.getSkull();
-                            case "ARMORER" -> EntityHead.VILLAGER_ARMORER.getSkull();
-                            case "LEATHERWORKER" -> EntityHead.VILLAGER_LEATHERWORKER.getSkull();
-                            case "MASON" -> EntityHead.VILLAGER_MASON.getSkull();
-                            case "TOOLSMITH" -> EntityHead.VILLAGER_TOOLSMITH.getSkull();
+                        return switch (variantKey(villager.getProfession())) {
+                            case "weaponsmith" -> EntityHead.VILLAGER_WEAPONSMITH.getSkull();
+                            case "shepherd" -> EntityHead.VILLAGER_SHEPHERD.getSkull();
+                            case "librarian" -> EntityHead.VILLAGER_LIBRARIAN.getSkull();
+                            case "fletcher" -> EntityHead.VILLAGER_FLETCHER.getSkull();
+                            case "fisherman" -> EntityHead.VILLAGER_FISHERMAN.getSkull();
+                            case "farmer" -> EntityHead.VILLAGER_FARMER.getSkull();
+                            case "cleric" -> EntityHead.VILLAGER_CLERIC.getSkull();
+                            case "cartographer" -> EntityHead.VILLAGER_CARTOGRAPHER.getSkull();
+                            case "butcher" -> EntityHead.VILLAGER_BUTCHER.getSkull();
+                            case "armorer" -> EntityHead.VILLAGER_ARMORER.getSkull();
+                            case "leatherworker" -> EntityHead.VILLAGER_LEATHERWORKER.getSkull();
+                            case "mason" -> EntityHead.VILLAGER_MASON.getSkull();
+                            case "toolsmith" -> EntityHead.VILLAGER_TOOLSMITH.getSkull();
                             default -> EntityHead.VILLAGER_NULL.getSkull();
                         };
                     }));
@@ -662,6 +764,7 @@ public class EntityDeath implements Listener {
                         if (holidayManager != null && holidayManager.isHolidayActive()) {
                             EntityHead holidayHead = holidayManager.getHolidayHead(EntityType.RABBIT, null);
                             if (holidayHead != null) {
+                                if (holidayHead != EntityHead.RABBIT_HALLOWEEN) return holidayHead.getSkull();
                                 // Special case: Killer Bunny gets special basket
                                 if (rabbit.getRabbitType() == Rabbit.Type.THE_KILLER_BUNNY) {
                                     return EntityHead.KILLER_RABBIT_HALLOWEEN.getSkull();
@@ -698,7 +801,7 @@ public class EntityDeath implements Listener {
                     wrapWithHolidayCheck(EntityType.CHICKEN, () -> {
                         try {
                             Chicken chicken = (Chicken) event.getEntity();
-                            String variantRaw = chicken.getVariant().toString();
+                            String variantRaw = variantKey(chicken.getVariant());
                             if (variantRaw.contains("cold")) {
                                 return EntityHead.CHICKEN_COLD.getSkull();
                             } else if (variantRaw.contains("warm")) {
@@ -716,9 +819,7 @@ public class EntityDeath implements Listener {
                     () -> {
                         try {
                             Cow cow = (Cow) event.getEntity();
-                            // Use reflection to call getVariant() since it may not exist in all versions
-                            Object variant = cow.getClass().getMethod("getVariant").invoke(cow);
-                            String variantRaw = variant.toString();
+                            String variantRaw = variantKey(cow.getVariant());
                             if (variantRaw.contains("cold") || variantRaw.contains("COLD")) {
                                 return EntityHead.COW_COLD.getSkull();
                             } else if (variantRaw.contains("warm") || variantRaw.contains("WARM")) {
@@ -727,7 +828,6 @@ public class EntityDeath implements Listener {
                                 return EntityHead.COW_TEMPERATE.getSkull();
                             }
                         } catch (Exception e) {
-                            // cow.getVariant() doesn't exist in this Folia version
                             return EntityHead.COW_TEMPERATE.getSkull();
                         }
                     }));
@@ -737,7 +837,7 @@ public class EntityDeath implements Listener {
                     () -> {
                         try {
                             Pig pig = (Pig) event.getEntity();
-                            String variantRaw = pig.getVariant().toString();
+                            String variantRaw = variantKey(pig.getVariant());
                             if (variantRaw.contains("cold")) {
                                 return EntityHead.PIG_COLD.getSkull();
                             } else if (variantRaw.contains("warm")) {
@@ -800,7 +900,10 @@ public class EntityDeath implements Listener {
         }catch (NoSuchFieldError | IllegalArgumentException ignored){}
         try {entityActions.put(EntityType.VINDICATOR, event -> handleEntityDrop(event, "VINDICATOR", EntityHead.VINDICATOR::getSkull));
         }catch (NoSuchFieldError | IllegalArgumentException ignored){}
-        try {entityActions.put(EntityType.VEX, event -> handleEntityDrop(event, "VEX", wrapWithHolidayCheck(EntityType.VEX, EntityHead.VEX::getSkull)));
+        try {entityActions.put(EntityType.VEX, event -> handleEntityDrop(event, "VEX", wrapWithHolidayCheck(EntityType.VEX,
+                () -> ((Vex) event.getEntity()).isCharging()
+                        ? EntityHead.VEX_CHARGE.getSkull()
+                        : EntityHead.VEX.getSkull())));
         }catch (NoSuchFieldError | IllegalArgumentException ignored){}
         try {entityActions.put(EntityType.EVOKER, event -> handleEntityDrop(event, "EVOKER", EntityHead.EVOKER::getSkull));
         }catch (NoSuchFieldError | IllegalArgumentException ignored){}
@@ -866,9 +969,36 @@ public class EntityDeath implements Listener {
         }catch (NoSuchFieldError | IllegalArgumentException ignored){}
         try {entityActions.put(EntityType.BOGGED, event -> handleEntityDrop(event, "BOGGED", wrapWithHolidayCheck(EntityType.BOGGED, EntityHead.BOGGED::getSkull)));
         }catch (NoSuchFieldError | IllegalArgumentException ignored){}
-        try {entityActions.put(EntityType.valueOf("SNOWMAN"), event -> handleEntityDrop(event, "SNOW_GOLEM", EntityHead.SNOWMAN::getSkull));
-        }catch (NoSuchFieldError | IllegalArgumentException ignored){}
         try {entityActions.put(EntityType.HAPPY_GHAST, event -> handleEntityDrop(event, "HAPPY_GHAST", wrapWithHolidayCheck(EntityType.HAPPY_GHAST, EntityHead.HAPPY_GHAST::getSkull)));
+        }catch (NoSuchFieldError | IllegalArgumentException ignored){}
+
+        // Minecraft 1.21.9 "The Copper Age" / 1.21.11 "Mounts of Mayhem" mobs (require a 1.21.11+ server)
+        try {entityActions.put(EntityType.NAUTILUS, event -> handleEntityDrop(event, "NAUTILUS", EntityHead.NAUTILUS::getSkull));
+        }catch (NoSuchFieldError | IllegalArgumentException ignored){}
+        try {
+            entityActions.put(EntityType.ZOMBIE_NAUTILUS, event -> handleEntityDrop(event, "ZOMBIE_NAUTILUS",
+                    () -> {
+                        ZombieNautilus zombieNautilus = (ZombieNautilus) event.getEntity();
+                        return "warm".equals(variantKey(zombieNautilus.getVariant()))
+                                ? EntityHead.ZOMBIE_NAUTILUS_WARM.getSkull()
+                                : EntityHead.ZOMBIE_NAUTILUS.getSkull();
+                    }));
+        }catch (NoSuchFieldError | IllegalArgumentException ignored){}
+        try {entityActions.put(EntityType.CAMEL_HUSK, event -> handleEntityDrop(event, "CAMEL_HUSK", EntityHead.CAMEL_HUSK::getSkull));
+        }catch (NoSuchFieldError | IllegalArgumentException ignored){}
+        try {entityActions.put(EntityType.PARCHED, event -> handleEntityDrop(event, "PARCHED", EntityHead.PARCHED::getSkull));
+        }catch (NoSuchFieldError | IllegalArgumentException ignored){}
+        try {
+            entityActions.put(EntityType.COPPER_GOLEM, event -> handleEntityDrop(event, "COPPER_GOLEM",
+                    () -> {
+                        CopperGolem copperGolem = (CopperGolem) event.getEntity();
+                        return switch (copperGolem.getWeatheringState()) {
+                            case EXPOSED -> EntityHead.COPPER_GOLEM_EXPOSED.getSkull();
+                            case WEATHERED -> EntityHead.COPPER_GOLEM_WEATHERED.getSkull();
+                            case OXIDIZED -> EntityHead.COPPER_GOLEM_OXIDIZED.getSkull();
+                            default -> EntityHead.COPPER_GOLEM.getSkull();
+                        };
+                    }));
         }catch (NoSuchFieldError | IllegalArgumentException ignored){}
     }
 

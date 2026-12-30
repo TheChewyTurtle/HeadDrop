@@ -2,6 +2,7 @@ package me.rrs.headdrop.listener;
 
 import me.rrs.headdrop.HeadDrop;
 import me.rrs.headdrop.database.EntityHead;
+import me.rrs.headdrop.util.HolidayManager;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -21,8 +22,10 @@ import org.bukkit.persistence.PersistentDataType;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
+import java.util.LinkedHashSet;
+import java.util.Locale;
+import java.util.Map;
 
 public class HeadGUI implements InventoryHolder {
 
@@ -35,10 +38,57 @@ public class HeadGUI implements InventoryHolder {
     private static final NamespacedKey BUTTON_KEY = new NamespacedKey(HeadDrop.getInstance(), "gui_button");
 
     private int currentPage = 0;
-    private final List<EntityHead> filteredHeads;
+    /** Pre-built head items: holiday heads only while their holiday is active, and never a null (Drop: false) head. */
+    private final List<ItemStack> items = new ArrayList<>();
+    private final List<String> activeHolidays;
+    private final Map<EntityHead, List<HolidayManager.SharedChance>> shares;
 
     public HeadGUI() {
-        this.filteredHeads = new ArrayList<>(Arrays.asList(EntityHead.values()));
+        HolidayManager holidayManager = HeadDrop.getInstance().getHolidayManager();
+        this.activeHolidays = holidayManager == null ? List.of() : holidayManager.getActiveHolidays();
+        this.shares = holidayManager == null ? Map.of() : holidayManager.getSharedChances();
+        // Display overlays first so New Year is visible on the first page
+        // even when Christmas still has more than a page of its own.
+        EntityHead[] heads = EntityHead.values();
+        LinkedHashSet<EntityHead> ordered = new LinkedHashSet<>();
+        for (String holiday : activeHolidays) {
+            for (EntityHead head : heads) {
+                if (holiday.equalsIgnoreCase(head.getHoliday())) ordered.add(head);
+            }
+        }
+        // A custom calendar may use a shared design from another collection.
+        ordered.addAll(shares.keySet());
+        for (EntityHead head : heads) {
+            if (!head.isHolidayHead()) ordered.add(head);
+        }
+        ordered.forEach(this::addIfEnabled);
+    }
+
+    private void addIfEnabled(EntityHead head) {
+        ItemStack skull = head.getSkull();
+        if (skull == null) return;
+        if (shares.containsKey(head)) {
+            ItemMeta meta = skull.getItemMeta();
+            List<Component> lore = new ArrayList<>(meta.lore());
+            // The original last line is this mob's normal chance, before splitting.
+            if (shares.get(head).stream().anyMatch(s -> s.mob().name().equals(head.getName()))) {
+                lore.removeLast();
+                lore.add(Component.text(String.format(Locale.ROOT, "Base head chance: %.2f%%",
+                        HeadDrop.getInstance().getConfiguration().getDouble(head.getName() + ".Chance", 5.0)), NamedTextColor.GRAY));
+            }
+            for (HolidayManager.SharedChance share : shares.get(head)) {
+                String mob = share.mob().name().replace('_', ' ').toLowerCase(Locale.ROOT);
+                String label = Character.toUpperCase(mob.charAt(0)) + mob.substring(1);
+                if (!share.condition().isEmpty()) label += " (" + share.condition() + ")";
+                double rate = HeadDrop.getInstance().getConfiguration().getDouble(share.mob().name() + ".Chance", 5.0);
+                lore.add(Component.text(String.format(Locale.ROOT, "%s: %.2f%% of heads", label, 100.0 / share.count()), NamedTextColor.GOLD));
+                lore.add(Component.text(String.format(Locale.ROOT, "%.2f%% per kill before bonuses",
+                        Math.min(rate, 100.0) / share.count()), NamedTextColor.GREEN));
+            }
+            meta.lore(lore);
+            skull.setItemMeta(meta);
+        }
+        items.add(skull);
     }
 
     @NotNull
@@ -73,12 +123,13 @@ public class HeadGUI implements InventoryHolder {
     private ItemStack createInfoItem() {
         ItemStack info = new ItemStack(Material.BOOK);
         ItemMeta meta = info.getItemMeta();
-        Component displayName = Component.text("Filter: ", NamedTextColor.GOLD)
-                .append(Component.text("", NamedTextColor.WHITE));
-        List<Component> lore = List.of(
-                Component.text("Current items: " + filteredHeads.size(), NamedTextColor.GRAY)
-        );
-        meta.displayName(displayName);
+        List<Component> lore = new ArrayList<>();
+        lore.add(Component.text("Heads: " + items.size(), NamedTextColor.GRAY));
+        if (!activeHolidays.isEmpty()) {
+            lore.add(Component.text("Holiday: " + HolidayManager.displayNames(activeHolidays), NamedTextColor.GOLD));
+        }
+        if (!shares.isEmpty()) lore.add(Component.text("Shared drops split equally", NamedTextColor.YELLOW));
+        meta.displayName(Component.text("Mob Heads", NamedTextColor.GOLD));
         meta.lore(lore);
         info.setItemMeta(meta);
         return info;
@@ -86,16 +137,16 @@ public class HeadGUI implements InventoryHolder {
 
     private void populateItems(Inventory inv) {
         int start = currentPage * ITEMS_PER_PAGE;
-        int end = Math.min(start + ITEMS_PER_PAGE, filteredHeads.size());
+        int end = Math.min(start + ITEMS_PER_PAGE, items.size());
 
         for (int i = start; i < end; i++) {
             int slot = 9 + (i - start); // Start from second row
-            inv.setItem(slot, filteredHeads.get(i).getSkull());
+            inv.setItem(slot, items.get(i));
         }
     }
 
     private int getTotalPages() {
-        return (filteredHeads.size() + ITEMS_PER_PAGE - 1) / ITEMS_PER_PAGE;
+        return Math.max(1, (items.size() + ITEMS_PER_PAGE - 1) / ITEMS_PER_PAGE);
     }
 
     public static class GUIListener implements Listener {
@@ -114,7 +165,7 @@ public class HeadGUI implements InventoryHolder {
             if (data.has(BUTTON_KEY, PersistentDataType.STRING)) {
                 String buttonType = data.get(BUTTON_KEY, PersistentDataType.STRING);
                 handleButtonClick(gui, buttonType, player);
-            } else if (e.getRawSlot() >= 9 && e.getRawSlot() < gui.getInventory().getSize()) {
+            } else if (e.getRawSlot() >= 9 && e.getRawSlot() < e.getInventory().getSize()) {
                 handleItemTake(player, clicked);
             }
         }

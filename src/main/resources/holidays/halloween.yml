@@ -1,52 +1,54 @@
 # Halloween Holiday Configuration
-# Maps entity types to their Halloween (pumpkin-themed) head variants
-# Active from October 1st through October 31st
-
-# Mob Head Mappings
-# Format: ENTITY_TYPE: ENTITY_HEAD_ENUM_NAME
-# Only mobs listed here will drop Halloween variants
-# All other mobs will drop their normal heads
+# Active from October 1st through October 31st.
+# Approved Halloween 2026 pack: 43 mob mappings.
+# Existing enum aliases are retained for installed server configurations.
 
 Mobs:
-  WITCH: WITCH_HALLOWEEN              # Pumpkin Witch head
-  GUARDIAN: GUARDIAN_HALLOWEEN        # Pumpkin Guardian head
-  CAT: CAT_HALLOWEEN                  # Pumpkin Cat head
-  FROG: FROG_HALLOWEEN                # Frog with pumpkin head
-  HAPPY_GHAST: GHAST_HALLOWEEN        # Happy pumpkin Ghast head
-  GHAST: GHAST_SCREAMING_HALLOWEEN    # Screaming pumpkin Ghast head
-  SLIME: SLIME_HALLOWEEN              # Pumpkin Slime head
-  POLAR_BEAR: POLAR_BEAR_HALLOWEEN    # Bear with pumpkin head
-  SPIDER: SPIDER_HALLOWEEN            # Pumpkin Spider head
-  AXOLOTL: AXOLOTL_HALLOWEEN          # Pumpkin Axolotl head
-  MAGMA_CUBE: MAGMA_CUBE_HALLOWEEN    # Ghost Slime head
-  GLOW_SQUID: GLOW_SQUID_HALLOWEEN    # Ghost Glow Squid head
-  SHULKER: SHULKER_HALLOWEEN          # Trick or Treat Basket (Shulker) head
-  PANDA: PANDA_BLUE_HALLOWEEN         # Gummy Bear heads (gene-specific colors handled in code)
-  BAT: BAT_HALLOWEEN                  # Trick or Treat Basket (Bat) head
-  ALLAY: ALLAY_HALLOWEEN              # Trick or Treat Basket (Allay) head
-  BEE: BEE_HALLOWEEN                  # Trick or Treat Basket (Bee) head
-  BLAZE: BLAZE_HALLOWEEN              # Trick or Treat Basket (Blaze) head
-  CHICKEN: CHICKEN_HALLOWEEN          # Trick or Treat Basket (Chicken) head
-  COD: COD_HALLOWEEN                  # Trick or Treat Basket (Cod) head
-  BOGGED: BOGGED_HALLOWEEN            # Sugar Skull head
-  PUFFERFISH: PUFFERFISH_HALLOWEEN    # Strawberry Chocolate Pufferfish head
-  RABBIT: RABBIT_HALLOWEEN            # Chocolate Bunny head (all variants + killer rabbit handled in code)
-  VEX: VEX_HALLOWEEN                  # Trick or Treat Basket (Angry Vex) head
-  TURTLE: TURTLE_HALLOWEEN            # Trick or Treat Basket (Turtle) head
-  PHANTOM: PHANTOM_HALLOWEEN          # Trick or Treat Basket (Phantom) head
-  MOOSHROOM: MOOSHROOM_RED_HALLOWEEN  # Trick or Treat Basket Mooshroom (color variants handled in code)
-  ENDERMITE: ENDERMITE_HALLOWEEN      # Trick or Treat Basket (Endermite) head
+  WITCH: WITCH_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/112789-creaking-witch-doctor
+  GUARDIAN: GUARDIAN_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/118163-pumpkin-guardian
+  CAT: CAT_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/127437-baby-cat-black
+  FROG: FROG_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/113131-creaking-frog
+  HAPPY_GHAST: GHAST_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/117133-crazy-ghost
+  GHAST: GHAST_SCREAMING_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/120998-sculk-ghast
+  SLIME: SLIME_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/115940-slime-pumpkin
+  POLAR_BEAR: POLAR_BEAR_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/113324-dreadbear-plushie
+  SPIDER: SPIDER_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/118993-creaking-spider
+  AXOLOTL: AXOLOTL_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/113133-creaking-axolotl
+  MAGMA_CUBE: MAGMA_CUBE_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/113094-creaking-magma-cube
+  GLOW_SQUID: GLOW_SQUID_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/124994-sculk-squid
+  SHULKER: SHULKER_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/98799-mutant-shulker
+  PANDA: PANDA_BLUE_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/125002-sculk-panda
+  BAT: BAT_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/123658-albino-bat
+  ALLAY: ALLAY_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/128202-ghost-jar
+  BEE: BEE_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/120134-zombie-bee
+  BLAZE: BLAZE_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/121806-soul-fire-blaze
+  CHICKEN: CHICKEN_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/99928-chicken-with-mushrooms
+  COD: COD_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/19382-cod-fish-mutated
+  BOGGED: BOGGED_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/96774-bogged-clicker
+  PUFFERFISH: PUFFERFISH_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/64570-two-headed-pufferfish
+  RABBIT: RABBIT_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/129304-jack-o-bonnie
+  VEX: VEX_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/30867-vex-goblin
+  TURTLE: TURTLE_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/113126-creaking-turtle
+  PHANTOM: PHANTOM_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/108866-mutant-phantom
+  MOOSHROOM: MOOSHROOM_RED_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/120514-pumpkin-mushroom
+  ENDERMITE: ENDERMITE_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/57029-endermite-infested-creature
+  FOX: FOX_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/124991-pumpkin-fox
+  SHEEP: SHEEP_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/123203-monster-sheep-zombie
+  COW: COW_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/113132-creaking-cow
+  ENDERMAN: ENDERMAN_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/112825-creaking-enderman
+  HORSE: HORSE_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/114517-headless-horseman
+  SQUID: SQUID_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/119734-mutant-squid
+  WOLF: WOLF_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/123153-werewolf-black
+  CAVE_SPIDER: CAVE_SPIDER_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/118993-creaking-spider
+  CREEPER: CREEPER_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/125821-lit-pumpkin-creeper
+  ZOMBIE: ZOMBIE_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/122444-faceless-zombie
+  PIGLIN: PIGLIN_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/112832-creaking-piglin
+  VILLAGER: VILLAGER_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/112821-creaking-villager
+  ZOMBIFIED_PIGLIN: ZOMBIFIED_PIGLIN_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/116314-warped-zombie-piglin
+  SKELETON: SKELETON_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/128557-skeleton-king
+  WITHER_SKELETON: WITHER_SKELETON_HALLOWEEN  # https://minecraft-heads.com/custom-heads/head/125685-phantom-wither-skeleton
 
-# Notes:
-# - Entity types must match Bukkit EntityType enum names exactly
-# - Head names must match EntityHead enum values in EntityHead.java
-# - Drop chances and other settings remain the same as configured in config.yml
-# - 30 mob types will drop Halloween variants during October
-# - All other mobs (zombies, skeletons, etc.) will drop their normal heads
-# - PANDA uses gene-specific colors: Normal=Blue, Brown=Green, Lazy=Red, Weak=Yellow, others=Blue
-# - MOOSHROOM uses color variants: Brown=Brown Basket, Red=Red Basket (handled in code)
-# - RABBIT: All variants including killer rabbit get Chocolate Bunny or Killer Basket (handled in code)
-#
-# Removed mobs (don't work):
-# - CREEPER: Uses vanilla Minecraft behavior, cannot be overridden
-# - WARDEN: Texture rendering issues in current Minecraft versions
+# Drop chances, permissions, and enabled mobs use config.yml.
+# Creeper, Zombie, Skeleton, and Wither Skeleton holiday drops require Drop: true.
+# These four mobs retain vanilla behavior outside an active holiday mapping.
+# Panda, Mooshroom, and Rabbit variants share their approved design.

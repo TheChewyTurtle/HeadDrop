@@ -1,6 +1,6 @@
 package me.rrs.headdrop.util;
 
-import com.destroystokyo.paper.profile.PlayerProfile;
+import org.bukkit.profile.PlayerProfile;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.bukkit.Bukkit;
@@ -10,6 +10,7 @@ import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.profile.PlayerTextures;
 
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.UUID;
 
@@ -56,6 +57,8 @@ public class SkullCreator {
 
 		try {
 			meta.setOwningPlayer(Bukkit.getOfflinePlayer(name));
+			// Set display name to the player's name so it doesn't default to "Mob Head"
+			meta.setDisplayName(name + "'s Head");
 			item.setItemMeta(meta);
 		} catch (Exception e) {
 			Bukkit.getLogger().severe("[HeadDrop] Failed to set player head owner for player '" + name + "': " + e.getMessage());
@@ -74,14 +77,14 @@ public class SkullCreator {
 		}
 
 		try {
-			String json = new String(Base64.getDecoder().decode(base64));
+			String json = new String(Base64.getDecoder().decode(base64), StandardCharsets.UTF_8);
 
 			JsonObject jsonObject = JsonParser.parseString(json).getAsJsonObject();
 			String textureUrl = jsonObject.getAsJsonObject("textures")
 					.getAsJsonObject("SKIN")
 					.get("url").getAsString();
 
-			PlayerProfile profile = Bukkit.createProfile(uuid);
+			PlayerProfile profile = Bukkit.createPlayerProfile(uuid);
 			PlayerTextures textures = profile.getTextures();
 			textures.setSkin(new URL(textureUrl));
 			profile.setTextures(textures);

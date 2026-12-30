@@ -6,27 +6,27 @@
 
     <groupId>me.rrs</groupId>
     <artifactId>HeadDrop-Free</artifactId>
-    <version>5.4.5</version>
+    <version>5.4.21</version>
     <packaging>jar</packaging>
 
     <name>HeadDrop</name>
-    <description>HeadDrop plugin for Folia/Paper servers</description>
+    <description>HeadDrop plugin for Paper 26.3</description>
 
     <properties>
-        <maven.compiler.source>16</maven.compiler.source>
-        <maven.compiler.target>16</maven.compiler.target>
+        <maven.compiler.source>25</maven.compiler.source>
+        <maven.compiler.target>25</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
     <build>
+        <finalName>HeadDrop-Free-${project.version}-paper-26.3</finalName>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.13.0</version>
                 <configuration>
-                    <source>16</source>
-                    <target>16</target>
+                    <release>25</release>
                 </configuration>
             </plugin>
             <plugin>
@@ -37,7 +37,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>
-                <version>3.6.0</version>
+                <version>3.6.2</version>
                 <configuration>
                     <relocations>
                         <relocation>
@@ -68,6 +68,10 @@
     </build>
 
     <repositories>
+        <repository>
+            <id>papermc-26</id>
+            <url>https://repo.papermc.io/repository/maven-public/</url>
+        </repository>
         <repository>
             <id>opencollab-snapshot</id>
             <url>https://repo.opencollab.dev/main/</url>
@@ -146,7 +150,8 @@
         <dependency>
             <groupId>com.sk89q.worldguard</groupId>
             <artifactId>worldguard-bukkit</artifactId>
-            <version>7.1.0-SNAPSHOT</version>
+            <!-- Keep the existing optional WorldGuard integration dependency pinned. -->
+            <version>7.0.16</version>
             <scope>provided</scope>
         </dependency>
         <dependency>
@@ -162,15 +167,9 @@
             <scope>provided</scope>
         </dependency>
         <dependency>
-            <groupId>net.kyori</groupId>
-            <artifactId>adventure-api</artifactId>
-            <version>4.19.0</version>
-            <scope>provided</scope>
-        </dependency>
-        <dependency>
             <groupId>io.papermc.paper</groupId>
             <artifactId>paper-api</artifactId>
-            <version>1.21.8-R0.1-SNAPSHOT</version>
+            <version>26.3.build.245-stable</version>
             <scope>provided</scope>
         </dependency>
     </dependencies>

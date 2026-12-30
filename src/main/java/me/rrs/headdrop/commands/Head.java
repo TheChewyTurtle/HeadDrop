@@ -20,7 +20,7 @@ public class Head implements CommandExecutor {
             if (player.hasPermission("headdrop.head")) {
                 player.getInventory().addItem(skull);
                 String message = (args.length > 0) ? "Head-Success" : "MyHead-Success";
-                lang.msg("&a&l[HeadDrop]&r", message, (args.length > 0) ? "%player%" : "", (args.length > 0) ? args[0] : "", player);
+                lang.msg("<bold><dark_gray>ᗛ</dark_gray><white>IC</white><dark_red>F</dark_red><dark_gray>ᗘ</dark_gray></bold>", message, (args.length > 0) ? "%player%" : "", (args.length > 0) ? args[0] : "", player);
             } else {
                 lang.noPerm(player);
             }

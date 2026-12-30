@@ -1,0 +1,5 @@
+name: CompatibilityCheck
+version: '1.0'
+main: CompatibilityCheck
+api-version: '1.21'
+depend: [HeadDrop]

@@ -35,7 +35,7 @@ public class Lang {
     }
 
     public void noPerm(Player player) {
-        msg("&c&l[HeadDrop]&r", "Permission-Error", player);
+        msg("<bold><dark_gray>ᗛ</dark_gray><white>IC</white><dark_red>F</dark_red><dark_gray>ᗘ</dark_gray></bold>", "Permission-Error", player);
     }
 
     public void pcmd() {

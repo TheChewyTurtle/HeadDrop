@@ -1,0 +1,59 @@
+# Christmas heads drop at the normal rates configured for their mobs.
+# Active December 6 through December 31 by default.
+Christmas-Pack-Revision: 7
+Mobs:
+  HORSE: HORSE_CHRISTMAS # https://minecraft-heads.com/custom-heads/head/2909-rudolph-the-red-nose-reindeer
+  CAT: CAT_CHRISTMAS # https://cdn.minecraft-heads.com/custom-heads/head/97448-christmas-cat
+  VILLAGER: VILLAGER_CHRISTMAS # https://minecraft-heads.com/custom-heads/head/14032-gingerbread-man
+  SHULKER: SHULKER_CHRISTMAS # https://cdn.minecraft-heads.com/custom-heads/head/69153-present-red
+  IRON_GOLEM: IRON_GOLEM_CHRISTMAS # https://cdn.minecraft-heads.com/custom-heads/head/69117-wreath-christmas-ornaments-bow
+  BEE: BEE_CHRISTMAS # https://www.minecraft-heads.com/custom-heads/head/66586-candy-cane-jar
+  WITCH: WITCH_CHRISTMAS # https://minecraft-heads.com/custom-heads/head/57878-hot-chocolate-red-cup
+  POLAR_BEAR: POLAR_BEAR_CHRISTMAS # https://cdn.minecraft-heads.com/custom-heads/head/46886-penguin-plushie
+  SLIME: SLIME_CHRISTMAS # https://cdn.minecraft-heads.com/custom-heads/head/107369-christmas-pudding
+  SNOW_GOLEM: SNOW_GOLEM_CHRISTMAS # https://cdn.minecraft-heads.com/custom-heads/head/69031-snowglobe-christmas-tree
+  CREAKING: CREAKING_CHRISTMAS # https://www.minecraft-heads.com/custom-heads/head/2996-christmas-tree
+  SHEEP: SHEEP_CHRISTMAS # https://minecraft-heads.com/custom-heads/head/77807-sheep
+  CREEPER: CREEPER_CHRISTMAS # https://minecraft-heads.com/custom-heads/head/31101-creeper-with-santa-hat
+  ZOMBIE: ZOMBIE_CHRISTMAS # https://minecraft-heads.com/custom-heads/head/41299-snowy-zombie
+  BLAZE: BLAZE_CHRISTMAS # https://minecraft-heads.com/custom-heads/head/69159-frozen-blaze
+  SQUID: SQUID_CHRISTMAS # https://minecraft-heads.com/custom-heads/head/45474-frozen-squid
+  STRAY: STRAY_CHRISTMAS # https://minecraft-heads.com/custom-heads/head/31483-frozen-stray
+  DONKEY: DONKEY_CHRISTMAS # https://minecraft-heads.com/custom-heads/head/59222-sleigh-bell-red
+  ALLAY: ALLAY_CHRISTMAS # https://minecraft-heads.com/custom-heads/head/110877-santas-gift-sack
+  FOX: FOX_CHRISTMAS # https://minecraft-heads.com/custom-heads/head/12122-elf
+  WOLF: WOLF_CHRISTMAS # https://www.minecraft-heads.com/custom-heads/head/102144-santa-doge
+  AXOLOTL: AXOLOTL_CHRISTMAS # https://heads.9minecraft.net/head/9390-christmas-axolotl/
+  FROG: FROG_CHRISTMAS # https://heads.9minecraft.net/head/9406-christmas-frog/
+  PARROT: PARROT_CHRISTMAS # https://heads.9minecraft.net/head/9412-christmas-parrot/
+  SPIDER: SPIDER_CHRISTMAS # https://minecraft-heads.com/index.php/custom-heads/head/40959-snowy-spider
+  PANDA: PANDA_CHRISTMAS # https://www.minecraft-heads.com/custom-heads/head/101159-christmas-bear
+  PHANTOM: PHANTOM_CHRISTMAS # https://cdn.minecraft-heads.com/custom-heads/head/41708-christmas-tree-star
+  GLOW_SQUID: GLOW_SQUID_CHRISTMAS # https://minecraft-heads.com/custom-heads/head/700-christmas-ball-ornament-red
+  ENDERMAN: ENDERMAN_CHRISTMAS # https://minecraft-heads.com/index.php/custom-heads/head/78762-green-present
+  CHICKEN: CHICKEN_CHRISTMAS # https://minecraft-heads.com/custom-heads/head/121807-chicken
+  PIG: PIG_CHRISTMAS # Snowy Pig custom head, https://minecraft-heads.com/scripts/api.php?cat=animals
+  COW: COW_CHRISTMAS # https://heads.9minecraft.net/head/9762-cow/
+  LLAMA: LLAMA_CHRISTMAS # https://heads.9minecraft.net/head/9410-christmas-llama/
+  ZOMBIFIED_PIGLIN: ZOMBIFIED_PIGLIN_CHRISTMAS # https://heads.9minecraft.net/head/82246-zombie-pigman-with-santa-hat/
+  SKELETON: SKELETON_CHRISTMAS # https://www.minecraft-heads.com/custom-heads/head/110881-skeleton-santa
+  CAVE_SPIDER: CAVE_SPIDER_CHRISTMAS # https://minecraft-heads.com/custom-heads/head/31481-frozen-cave-spider
+  RABBIT: RABBIT_CHRISTMAS # https://minecraft-heads.com/custom-heads/head/55858-snow-rabbit
+  MOOSHROOM: MOOSHROOM_CHRISTMAS # https://cdn.minecraft-heads.com/custom-heads/head/31478-frozen-mooshroom
+  HUSK: HUSK_CHRISTMAS # https://minecraft-heads.com/custom-heads/head/102982-masked-frozen-husk
+  SILVERFISH: SILVERFISH_CHRISTMAS # https://minecraft-heads.com/custom-heads/head/114372-cold-silverfish
+  WITHER_SKELETON: WITHER_SKELETON_CHRISTMAS # https://minecraft-heads.com/custom-heads/head/32623-frozen-wither-skeleton
+  WANDERING_TRADER: WANDERING_TRADER_CHRISTMAS # https://www.minecraft-heads.com/custom-heads/head/3156-santa-claus
+  HAPPY_GHAST: HAPPY_GHAST_CHRISTMAS # https://cdn.minecraft-heads.com/custom-heads/head/117401-happy-ghast-red-harness
+  ELDER_GUARDIAN: ELDER_GUARDIAN_CHRISTMAS # https://minecraft-heads.com/custom-heads/head/45477-frozen-elder-guardian
+  WITHER: WITHER_CHRISTMAS # https://mc-heads.com/skulls/69b2df5e-29c4-4efa-87a5-c658a04a39d2
+  ENDER_DRAGON: ENDER_DRAGON_CHRISTMAS # https://minecraft-heads.com/custom-heads/head/33683-ice-dragon
+  RAVAGER: RAVAGER_CHRISTMAS # https://minecraft-heads.com/custom-heads/head/2697-yeti
+  PILLAGER: PILLAGER_CHRISTMAS # https://minecraft-heads.com/custom-heads/head/69143-grinch
+  EVOKER: EVOKER_CHRISTMAS # https://minecraft-heads.com/custom-heads/head/41709-christmas-elf
+  COPPER_GOLEM: COPPER_GOLEM_CHRISTMAS # https://minecraft-heads.com/custom-heads/head/65173-bauble-ornament-golden
+  PUFFERFISH: PUFFERFISH_CHRISTMAS # https://minecraft-heads.com/custom-heads/head/13355-christmas-ball-ornament-light-blue
+  MAGMA_CUBE: MAGMA_CUBE_CHRISTMAS # https://minecraft-heads.com/custom-heads/head/57797-candle-holly-lit
+  BAT: BAT_CHRISTMAS # https://cdn.minecraft-heads.com/custom-heads/head/2995-stockings
+  VEX: VEX_CHRISTMAS # https://minecraft-heads.com/custom-heads/head/68953-angel-plushie
+  TURTLE: TURTLE_CHRISTMAS # https://heads.9minecraft.net/head/40360-pink-and-red-gingerbread-house/

@@ -1,0 +1,18 @@
+# Thanksgiving / fall pack. Uses the normal mob drop chances and permissions.
+# Active November 1 through December 5 via holidays.yml.
+# No chicken/pig default override: unmatched kills keep regular heads.
+# Fire Aspect takes priority over the sword and axe choices.
+Weapon-Mobs:
+  CHICKEN:
+    Sword: CHICKEN_TURKEY_THANKSGIVING
+    Axe: CHICKEN_PATRIOTIC_THANKSGIVING
+    Fire-Aspect: CHICKEN_ROAST_THANKSGIVING
+  PIG:
+    Fire-Aspect: PIG_ROAST_THANKSGIVING
+Mobs:
+  SNOW_GOLEM: SNOW_GOLEM_THANKSGIVING
+  SHULKER: SHULKER_THANKSGIVING
+  SLIME: SLIME_THANKSGIVING
+  RABBIT: RABBIT_THANKSGIVING
+  FOX: FOX_THANKSGIVING
+  SHEEP: SHEEP_THANKSGIVING

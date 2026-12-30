@@ -144,7 +144,19 @@ public class Database {
         }
     }
 
+    public synchronized void addHeadPoints(String uuid, String name, int points, boolean useUuid) {
+        if (useUuid) {
+            updateDataByUuid(uuid, name, getDataByUuid(uuid) + points);
+        } else {
+            updateDataByName(name, getDataByName(name) + points, uuid);
+        }
+    }
+
     public void updateDataByName(String name, int data) {
+        updateDataByName(name, data, null);
+    }
+
+    private void updateDataByName(String name, int data, String uuid) {
         String selectSQL = "SELECT * FROM headdrop WHERE name = ?";
         String insertSQL = "INSERT INTO headdrop (name, uuid, data, last_updated) VALUES (?, ?, ?, " + getCurrentTimestampFunction() + ")";
         String updateSQL = "UPDATE headdrop SET data = ?, last_updated = " + getCurrentTimestampFunction() + " WHERE name = ?";
@@ -161,12 +173,10 @@ public class Database {
                         updateStatement.executeUpdate();
                     }
                 } else {
-                    // Row doesn't exist, insert it.
-                    // Note: Ensure that Bukkit.getPlayer(name) is not null. Otherwise, handle the null case.
-                    UUID uuid = Bukkit.getPlayer(name).getUniqueId();
+                    String playerId = uuid != null ? uuid : Bukkit.getPlayer(name).getUniqueId().toString();
                     try (PreparedStatement insertStatement = connection.prepareStatement(insertSQL)) {
                         insertStatement.setString(1, name);
-                        insertStatement.setString(2, uuid.toString());
+                        insertStatement.setString(2, playerId);
                         insertStatement.setInt(3, data);
                         insertStatement.executeUpdate();
                     }
